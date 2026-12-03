@@ -1,0 +1,433 @@
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  ShieldCheck,
+  MapPin,
+  Building2,
+  ArrowUpRight,
+  ArrowLeft,
+  Users,
+} from "lucide-react";
+import { useApp } from "../context/AppContext";
+
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80";
+
+const SAMPLE_VERIFIED_PROPERTIES = [
+  {
+    id: "sample-hostel-girls-1",
+    title: "Sri Meenakshi Ladies Hostel & PG",
+    category: "Hostels",
+    gender: "Girls",
+    city: "Chennai",
+    area: "Velachery",
+    location: "Velachery, Chennai",
+    price: 7500,
+    status: "approved",
+    verified: true,
+    ownerName: "Kavitha Sundar",
+    ownerPhone: "9840123401",
+    description:
+      "24/7 biometric security, homely South Indian meals, Wi-Fi, and walking distance to Velachery MRTS & IT parks.",
+    image:
+      "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "sample-hostel-boys-1",
+    title: "OMR Tech Park Boys Hostel",
+    category: "Hostels",
+    gender: "Boys",
+    city: "Chennai",
+    area: "Thoraipakkam, OMR",
+    location: "Thoraipakkam, OMR, Chennai",
+    price: 6800,
+    status: "approved",
+    verified: true,
+    ownerName: "Sundar Raj",
+    ownerPhone: "9840123456",
+    description:
+      "2-sharing & 3-sharing AC/Non-AC rooms with 3-time food, high-speed fiber Wi-Fi, and two-wheeler parking.",
+    image:
+      "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "sample-rental-1",
+    title: "Spacious 2 BHK Family Rental Home",
+    category: "Rental Home",
+    city: "Coimbatore",
+    area: "RS Puram",
+    location: "RS Puram, Coimbatore",
+    price: 16500,
+    status: "approved",
+    verified: true,
+    ownerName: "Karthikeyan M",
+    ownerPhone: "9842211223",
+    description:
+      "Patta-verified east-facing 2 BHK ground floor house with covered car parking, borewell + corporation water, and modular kitchen.",
+    image:
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "sample-rental-2",
+    title: "Modern 3 BHK Independent Villa",
+    category: "Rental Home",
+    city: "Madurai",
+    area: "Anna Nagar",
+    location: "Anna Nagar, Madurai",
+    price: 22000,
+    status: "approved",
+    verified: true,
+    ownerName: "Ramesh Babu",
+    ownerPhone: "9843099887",
+    description:
+      "Newly painted independent family residence in a quiet residential street near schools, hospitals, and supermarkets.",
+    image:
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "sample-bachelor-boys-1",
+    title: "Guindy Metro Bachelor Sharing Flat",
+    category: "Bachelor Sharing Rooms",
+    gender: "Boys",
+    city: "Chennai",
+    area: "Guindy",
+    location: "Guindy, Chennai",
+    price: 5500,
+    status: "approved",
+    verified: true,
+    ownerName: "Prakash N",
+    ownerPhone: "9840987654",
+    description:
+      "Furnished shared rooms for working bachelors with cots, wardrobes, washing machine, and zero owner interference.",
+    image:
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "sample-bachelor-girls-1",
+    title: "Peelamedu Women's Bachelor Sharing Apartment",
+    category: "Bachelor Sharing Rooms",
+    gender: "Girls",
+    city: "Coimbatore",
+    area: "Peelamedu",
+    location: "Peelamedu, Coimbatore",
+    price: 6000,
+    status: "approved",
+    verified: true,
+    ownerName: "Deepa Lakshmi",
+    ownerPhone: "9842255667",
+    description:
+      "Bright 2-sharing apartment rooms for female IT professionals & students near TIDEL Park Coimbatore.",
+    image:
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
+  },
+];
+
+const CATEGORIES = ["All", "Hostels", "Rental Home", "Bachelor Sharing Rooms"];
+
+function normalizeCategory(item) {
+  const raw = (
+    item.category ||
+    item.type ||
+    item.propertyType ||
+    item.stayType ||
+    ""
+  )
+    .toString()
+    .toLowerCase();
+
+  if (raw.includes("bachelor")) return "Bachelor Sharing Rooms";
+  if (raw.includes("hostel") || raw.includes("pg")) return "Hostels";
+  if (
+    raw.includes("rental") ||
+    raw.includes("home") ||
+    raw.includes("house") ||
+    raw.includes("flat") ||
+    raw.includes("apartment")
+  ) {
+    return "Rental Home";
+  }
+  return item.category || item.type || "Rental Home";
+}
+
+function normalizeGender(item) {
+  const raw = (item.gender || item.forGender || item.hostelFor || "")
+    .toString()
+    .toLowerCase();
+  if (raw.includes("girl") || raw.includes("female") || raw.includes("ladies")) return "Girls";
+  if (raw.includes("boy") || raw.includes("male") || raw.includes("gents")) return "Boys";
+  return "";
+}
+
+export default function ListingsPage() {
+  const { properties } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeCategory = searchParams.get("category") || "All";
+  const activeGender = searchParams.get("gender") || "";
+  const activeLocation = (searchParams.get("location") || "").trim().toLowerCase();
+
+  // Combine any Admin-approved listings from AppContext with sample verified stays
+  const verifiedProperties = useMemo(() => {
+    const contextApproved = (properties || []).filter(
+      (p) => p.status === "approved" || p.verified === true
+    );
+    const existingIds = new Set(contextApproved.map((p) => p.id));
+    const merged = [
+      ...contextApproved,
+      ...SAMPLE_VERIFIED_PROPERTIES.filter((s) => !existingIds.has(s.id)),
+    ];
+    return merged;
+  }, [properties]);
+
+  const filteredListings = useMemo(() => {
+    return verifiedProperties.filter((item) => {
+      const itemCat = normalizeCategory(item);
+      if (activeCategory !== "All" && itemCat.toLowerCase() !== activeCategory.toLowerCase()) {
+        return false;
+      }
+
+      if (
+        (activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms") &&
+        activeGender &&
+        activeGender !== "All"
+      ) {
+        const itemGender = normalizeGender(item);
+        if (itemGender && itemGender.toLowerCase() !== activeGender.toLowerCase()) {
+          return false;
+        }
+      }
+
+      if (activeLocation) {
+        const haystack = [
+          item.location,
+          item.city,
+          item.area,
+          item.locality,
+          item.address,
+          item.title,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(activeLocation)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [verifiedProperties, activeCategory, activeGender, activeLocation]);
+
+  const handleSelectCategory = (cat) => {
+    const next = new URLSearchParams(searchParams);
+    if (cat === "All") {
+      next.delete("category");
+      next.delete("gender");
+    } else {
+      next.set("category", cat);
+      if (cat === "Rental Home") {
+        next.delete("gender");
+      }
+    }
+    setSearchParams(next);
+  };
+
+  const handleSelectGender = (g) => {
+    const next = new URLSearchParams(searchParams);
+    if (!g || g === "All") {
+      next.delete("gender");
+    } else {
+      next.set("gender", g);
+    }
+    setSearchParams(next);
+  };
+
+  return (
+    <div className="w-full min-h-screen bg-[#f4f1ea] text-[#191815]">
+      {/* Top Editorial Stone Banner */}
+      <section className="w-full bg-[#8c8478] text-[#f5f2eb] px-6 md:px-12 pt-24 pb-10 md:pt-28 md:pb-12 rounded-b-[40px] md:rounded-b-[56px]">
+        <div className="w-full flex flex-col gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link
+              to="/home"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#191815]/30 hover:bg-[#191815]/50 text-[#f5f2eb] text-xs font-medium transition"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Home</span>
+            </Link>
+
+            <span className="px-4 py-1.5 rounded-full border border-[#f5f2eb]/40 text-[11px] font-medium tracking-wide">
+              Admin Verified Only
+            </span>
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.22em] font-medium text-[#f5f2eb]/80">
+                EverHome • Tamil Nadu
+              </p>
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#191815] mt-1">
+                {activeCategory === "All" ? "Verified Stays & Land" : activeCategory}
+                {activeGender &&
+                (activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms")
+                  ? ` — ${activeGender}`
+                  : ""}
+              </h1>
+            </div>
+
+            <div className="text-xs font-medium text-[#f5f2eb]/90">
+              Showing <span className="text-[#191815] font-bold">{filteredListings.length}</span>{" "}
+              matching {filteredListings.length === 1 ? "property" : "properties"}
+              {activeLocation ? ` in "${searchParams.get("location")}"` : ""}
+            </div>
+          </div>
+
+          {/* Clean Category Switcher Bar (No Sidebar) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {CATEGORIES.map((cat) => {
+                const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => handleSelectCategory(cat)}
+                    className={`px-4 py-2 rounded-full text-xs font-medium transition ${
+                      isSelected
+                        ? "bg-[#191815] text-[#f5f2eb] shadow-sm"
+                        : "bg-[#f5f2eb]/90 hover:bg-white text-[#191815]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            {(activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms") && (
+              <div className="flex items-center gap-1.5 bg-[#191815]/20 p-1 rounded-full">
+                {["All", "Girls", "Boys"].map((g) => {
+                  const active =
+                    (g === "All" && !activeGender) ||
+                    activeGender.toLowerCase() === g.toLowerCase();
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => handleSelectGender(g)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+                        active
+                          ? "bg-[#f5f2eb] text-[#191815]"
+                          : "text-[#f5f2eb] hover:bg-[#191815]/20"
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Full-Width Listings Grid */}
+      <section className="w-full px-6 md:px-12 py-10">
+        {filteredListings.length === 0 ? (
+          <div className="w-full rounded-3xl bg-white/80 border border-[#191815]/10 p-10 text-center space-y-4">
+            <p className="text-lg font-bold text-[#191815]">
+              No verified {activeCategory === "All" ? "properties" : activeCategory.toLowerCase()}{" "}
+              found yet
+            </p>
+            <p className="text-xs text-[#6e675d] max-w-md mx-auto">
+              Only properties approved by Admin appear here. Switch category above or approve
+              submitted owner listings in the Admin screen.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setSearchParams({})}
+                className="px-5 py-2.5 rounded-xl bg-[#191815] text-[#f5f2eb] text-xs font-medium hover:bg-black transition"
+              >
+                Show All Verified
+              </button>
+              <Link
+                to="/home"
+                className="px-5 py-2.5 rounded-xl bg-[#e6e0d4] text-[#191815] text-xs font-medium hover:bg-[#dcd4c4] transition"
+              >
+                Back to Home
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredListings.map((item) => {
+              const catLabel = normalizeCategory(item);
+              const genderLabel = normalizeGender(item);
+
+              return (
+                <Link
+                  key={item.id}
+                  to={`/property/${item.id}`}
+                  className="group rounded-3xl bg-white border border-[#191815]/10 overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative h-56 bg-[#e6e0d4] overflow-hidden">
+                      <img
+                        src={item.image || FALLBACK_IMAGE}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      />
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#191815]/85 text-[#f5f2eb] text-[11px] font-medium backdrop-blur-xs">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Verified</span>
+                      </span>
+                      {genderLabel && (
+                        <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#8c8478] text-[#f5f2eb] text-[11px] font-medium">
+                          <Users className="w-3 h-3" />
+                          <span>{genderLabel}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="p-5 space-y-2">
+                      <div className="flex items-center gap-1.5 text-xs text-[#6e675d] font-medium">
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>{item.location || item.city || item.area || "Tamil Nadu"}</span>
+                      </div>
+                      <h2 className="text-lg font-bold text-[#191815] line-clamp-1">
+                        {item.title}
+                      </h2>
+                      {item.description && (
+                        <p className="text-xs text-[#524e46] line-clamp-2 leading-relaxed">
+                          {item.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-5 py-4 border-t border-[#191815]/10 flex items-center justify-between bg-[#faf8f4]">
+                    <div>
+                      <span className="text-sm font-bold text-[#191815]">
+                        ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
+                      </span>
+                      <span className="text-[11px] text-[#6e675d] ml-1">
+                        {catLabel === "Rental Home" ? "/ month" : "/ bed"}
+                      </span>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#191815]">
+                      <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
+                      <span>{catLabel}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
