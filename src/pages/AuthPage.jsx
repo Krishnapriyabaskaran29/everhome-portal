@@ -1,4 +1,4 @@
-import { useState, useEffect} from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   ShieldCheck,
@@ -14,13 +14,30 @@ import HouseImg from "../assets/House.jpg";
 import HostelsImg from "../assets/Hostel.jpeg";
 import BachelorImg from "../assets/Bachelor-rooms.png";
 
-const HERO_HOUSE_IMAGE =[
-  HouseImg,
-  HostelsImg,
-  BachelorImg
-]
-  /*"https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=85";*/
-  
+const HERO_SLIDES = [
+  {
+    image: HouseImg,
+    alt: "Verified family rental home",
+    tag: "VERIFIED RENTAL HOMES",
+    lines: ["Patta-verified", "family homes", "ready for", "peaceful living"],
+    subtitle: "Spacious independent houses & apartments directly from verified owners.",
+  },
+  {
+    image: HostelsImg,
+    alt: "Safe boys and girls hostels",
+    tag: "VERIFIED HOSTELS & PG",
+    lines: ["Safe, homely", "hostels & PGs", "built for daily", "comfort"],
+    subtitle: "24/7 security, nutritious meals & Wi-Fi for students and professionals.",
+  },
+  {
+    image: BachelorImg,
+    alt: "Bachelor sharing rooms",
+    tag: "BACHELOR SHARING ROOMS",
+    lines: ["Flexible rooms", "for bachelors", "near work &", "metro hubs"],
+    subtitle: "Furnished sharing flats with zero broker hassle and transparent rent.",
+  },
+];
+
 const ROLE_META = {
   customer: {
     label: "Customer / Tenant",
@@ -45,6 +62,30 @@ const ROLE_META = {
   },
 };
 
+const INPUT_STYLE = {
+  backgroundColor: "#ffffff",
+  color: "#191815",
+  borderColor: "rgba(25, 24, 21, 0.35)",
+};
+
+function formatDisplayName(rawName, fallbackRole) {
+  const cleaned = (rawName || "")
+    .split("@")[0]
+    .replace(/[._-]+/g, " ")
+    .trim();
+  if (cleaned) {
+    return cleaned
+      .split(/\s+/)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+  }
+  return fallbackRole === "admin"
+    ? "Admin"
+    : fallbackRole === "owner"
+    ? "Owner"
+    : "User";
+}
+
 export default function AuthPage() {
   const { loginUser } = useApp();
   const navigate = useNavigate();
@@ -52,12 +93,11 @@ export default function AuthPage() {
   const redirectTo = location.state?.redirectTo;
 
   const [isRegister, setIsRegister] = useState(false);
-  // null = show all 3 role pills; once picked ("customer" | "owner" | "admin"), hide the others
   const [selectedRole, setSelectedRole] = useState(null);
   const [showAuthCard, setShowAuthCard] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -66,12 +106,13 @@ export default function AuthPage() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % HERO_HOUSE_IMAGE.length);
-    }, 3000); // Changes every 4 seconds
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % HERO_SLIDES.length);
+    }, 3500);
 
     return () => clearInterval(interval);
   }, []);
 
+  const currentSlide = HERO_SLIDES[currentImageIndex];
   const activeRole = selectedRole || "customer";
   const activeMeta = ROLE_META[activeRole];
   const ActiveIcon = activeMeta.icon;
@@ -94,22 +135,18 @@ export default function AuthPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const resolvedName = formatDisplayName(username, activeRole);
+
     const userObj = {
       id:
         activeRole === "owner"
-          ? "owner-1"
+          ? `owner-${Date.now()}`
           : activeRole === "admin"
-          ? "admin-1"
+          ? `admin-${Date.now()}`
           : `cust-${Date.now()}`,
-      name:
-        name.trim() ||
-        (activeRole === "owner"
-          ? "Sundar Raj"
-          : activeRole === "admin"
-          ? "Admin Officer"
-          : "Priya"),
-      phone: phone.trim() || "9840123456",
-      email: email.trim() || activeMeta.emailPlaceholder,
+      name: resolvedName,
+      phone: isRegister ? phone.trim() : "",
+      email: isRegister ? email.trim() : "",
       role: activeRole,
     };
     loginUser(userObj);
@@ -117,49 +154,52 @@ export default function AuthPage() {
   };
 
   const quickLogin = (roleKey) => {
-    if (roleKey === "admin") {
-      loginUser({ id: "admin-1", name: "Admin Officer", role: "admin" });
-    } else if (roleKey === "owner") {
-      loginUser({ id: "owner-1", name: "Sundar Raj", phone: "9840123456", role: "owner" });
-    } else {
-      loginUser({ id: "cust-1", name: "Priya", phone: "9876500000", role: "customer" });
-    }
+    const resolvedName = formatDisplayName(username, roleKey);
+
+    loginUser({
+      id:
+        roleKey === "owner"
+          ? `owner-${Date.now()}`
+          : roleKey === "admin"
+          ? `admin-${Date.now()}`
+          : `cust-${Date.now()}`,
+      name: resolvedName,
+      phone: "",
+      email: "",
+      role: roleKey,
+    });
     goAfterLogin(roleKey);
   };
 
-    return (
+  return (
     <div className="relative w-full min-h-screen text-[#1c1b18] overflow-x-hidden flex flex-col">
-      {/* Main Editorial Hero Composition */}
       <section className="relative w-full flex-1 flex flex-col">
-        
-        {/* Full Screen Architectural House Image + Overlapping Display Headline + Role Controls */}
         <div className="relative w-full flex-1 overflow-hidden flex flex-col justify-between p-6 md:p-10">
-          
-          {/* Background House Photo Slideshow */}
-          {HERO_HOUSE_IMAGE.map((imgSrc, index) => (
+          {/* Background Slideshow */}
+          {HERO_SLIDES.map((slide, index) => (
             <img
               key={index}
-              src={imgSrc}
-              alt={`Modern architectural residence ${index + 1}`}
+              src={slide.image}
+              alt={slide.alt}
               className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ease-in-out ${
                 index === currentImageIndex ? "opacity-100" : "opacity-0"
               }`}
             />
           ))}
-          
-          {/* Warm Atmospheric Gradient for Crisp Typography Contrast */}
+
+          {/* Atmospheric Gradient for Crisp Typography Contrast */}
           <div
             className="absolute inset-0 z-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(214,207,192,0.18) 0%, rgba(18,17,15,0.28) 45%, rgba(15,14,12,0.82) 100%)",
+                "linear-gradient(180deg, rgba(15,14,12,0.42) 0%, rgba(18,17,15,0.18) 38%, rgba(15,14,12,0.84) 100%)",
             }}
           />
 
-          {/* Top Row Inside Hero: Single-Role Selector (Hides Other Roles Once Chosen) */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+          {/* Top Row: Pure Text Wordings Only (No Box / No Border) */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             {!selectedRole ? (
-              <div className="flex flex-wrap items-center gap-2.5 bg-[#1c1b18]/75 backdrop-blur-md p-2 rounded-2xl border border-white/15">
+              <div className="flex flex-wrap items-center gap-6">
                 {["customer", "owner", "admin"].map((roleKey) => {
                   const meta = ROLE_META[roleKey];
                   const Icon = meta.icon;
@@ -168,7 +208,7 @@ export default function AuthPage() {
                       key={roleKey}
                       type="button"
                       onClick={() => handleChooseRole(roleKey)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-[#1c1b18] text-xs font-extrabold shadow-sm transition hover:-translate-y-0.5"
+                      className="inline-flex items-center gap-2 text-white hover:text-[#f5f2eb] text-sm font-bold tracking-wide drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)] hover:underline underline-offset-4 transition"
                     >
                       <Icon className="w-4 h-4" />
                       <span>{meta.shortLabel}</span>
@@ -177,9 +217,11 @@ export default function AuthPage() {
                 })}
               </div>
             ) : (
-              <div className="inline-flex items-center gap-3 bg-[#1c1b18]/85 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl border border-white/20">
-                <ActiveIcon className="w-4 h-4 text-[#d6cfc0]" />
-                <span className="text-xs font-bold">{activeMeta.label}</span>
+              <div className="inline-flex items-center gap-4 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+                <span className="inline-flex items-center gap-2 text-sm font-bold">
+                  <ActiveIcon className="w-4 h-4" />
+                  <span>{activeMeta.label}</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -187,9 +229,9 @@ export default function AuthPage() {
                     setShowAuthCard(false);
                     setShowPassword(false);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold transition"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-white/90 hover:text-white underline underline-offset-4 transition"
                 >
-                  <ArrowLeftRight className="w-3 h-3" />
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
                   <span>Switch Role</span>
                 </button>
               </div>
@@ -199,7 +241,7 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={() => quickLogin(selectedRole)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#d6cfc0] hover:bg-white text-[#1c1b18] text-xs font-extrabold shadow-md transition"
+                className="inline-flex items-center gap-1.5 text-white hover:text-[#f5f2eb] text-sm font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)] underline underline-offset-4 transition"
               >
                 <span>Enter as {activeMeta.shortLabel}</span>
                 <ArrowUpRight className="w-4 h-4" />
@@ -207,31 +249,52 @@ export default function AuthPage() {
             )}
           </div>
 
-          {/* Bottom Row Inside Hero: Left Login Drawer (When Role Selected) + Right Editorial Display Headline */}
+          {/* Bottom Row: Login / Register Card + Dynamic Slide Content */}
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-end gap-8 pt-10">
-            {/* Compact Login / Register Card for the Chosen Role Only */}
             <div className="lg:col-span-5">
               {showAuthCard && (
-                <div className="w-full rounded-2xl bg-[#f5f2eb]/95 backdrop-blur-xl text-[#1c1b18] p-5 md:p-6 shadow-2xl border border-white/60 space-y-4">
+                <div
+                  className="w-full rounded-2xl p-5 md:p-6 shadow-2xl border border-white/60 space-y-4"
+                  style={{ backgroundColor: "#f5f2eb", color: "#191815" }}
+                >
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#1c1b18]">
+                    <h2
+                      className="text-lg font-extrabold"
+                      style={{ color: "#191815" }}
+                    >
                       {isRegister
                         ? `Register (${activeMeta.shortLabel})`
                         : `${activeMeta.shortLabel} Login`}
                     </h2>
-                    <p className="text-[11px] text-[#4a4740]">{activeMeta.hint}</p>
+                    <p
+                      className="text-[11px]"
+                      style={{ color: "#4a4740" }}
+                    >
+                      {activeMeta.hint}
+                    </p>
                   </div>
 
                   <form onSubmit={handleSubmit} className="space-y-3">
+                    <input
+                      type="text"
+                      required
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="Username"
+                      style={INPUT_STYLE}
+                      className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-[#191815]/30"
+                    />
+
                     {isRegister && activeRole !== "admin" && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <>
                         <input
-                          type="text"
+                          type="email"
                           required
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="Full Name"
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#1c1b18]/20 text-xs"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder={activeMeta.emailPlaceholder}
+                          style={INPUT_STYLE}
+                          className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-[#191815]/30"
                         />
                         <input
                           type="tel"
@@ -239,21 +302,12 @@ export default function AuthPage() {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="Phone Number"
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-[#1c1b18]/20 text-xs"
+                          style={INPUT_STYLE}
+                          className="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-[#191815]/30"
                         />
-                      </div>
+                      </>
                     )}
 
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={activeMeta.emailPlaceholder}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#1c1b18]/20 text-xs"
-                    />
-
-                    {/* Password Field with Eye Show/Hide Toggle */}
                     <div className="relative">
                       <input
                         type={showPassword ? "text" : "password"}
@@ -261,13 +315,15 @@ export default function AuthPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Password"
-                        className="w-full pl-3 pr-10 py-2 rounded-xl bg-white border border-[#1c1b18]/20 text-xs"
+                        style={INPUT_STYLE}
+                        className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-[#191815]/30"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute inset-y-0 right-0 px-3 flex items-center text-[#524e46] hover:text-[#1c1b18] transition"
+                        style={{ color: "#191815" }}
+                        className="absolute inset-y-0 right-0 px-3 flex items-center opacity-75 hover:opacity-100 transition"
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -279,7 +335,8 @@ export default function AuthPage() {
 
                     <button
                       type="submit"
-                      className="w-full py-2.5 rounded-xl bg-[#1c1b18] hover:bg-black text-[#f5f2eb] font-bold text-xs transition"
+                      style={{ backgroundColor: "#191815", color: "#f5f2eb" }}
+                      className="w-full py-2.5 rounded-xl hover:opacity-95 font-bold text-xs transition cursor-pointer"
                     >
                       {isRegister
                         ? `Create ${activeMeta.shortLabel} Account`
@@ -288,12 +345,16 @@ export default function AuthPage() {
                   </form>
 
                   {activeRole !== "admin" && (
-                    <div className="text-[11px] text-[#4a4740] flex items-center justify-between pt-1">
+                    <div
+                      className="text-[11px] flex items-center justify-between pt-1"
+                      style={{ color: "#4a4740" }}
+                    >
                       <span>{isRegister ? "Already registered?" : "New user?"}</span>
                       <button
                         type="button"
                         onClick={() => setIsRegister(!isRegister)}
-                        className="font-bold text-[#1c1b18] underline"
+                        style={{ color: "#191815" }}
+                        className="font-bold underline cursor-pointer"
                       >
                         {isRegister ? "Login" : "Register"}
                       </button>
@@ -303,24 +364,31 @@ export default function AuthPage() {
               )}
             </div>
 
-            {/* Bold Overlapping Editorial Display Headline for Rental Homes, Hostels & Bachelor Rooms */}
+            {/* Dynamic Content Changing With Each Image */}
             <div
+              key={currentImageIndex}
               className={`${
                 showAuthCard ? "lg:col-span-7" : "lg:col-span-12"
-              } text-left lg:text-right`}
+              } text-left lg:text-right space-y-3 transition-all duration-500`}
             >
+              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#f5f2eb] drop-shadow">
+                {currentSlide.tag}
+              </p>
               <h2
                 className="text-4xl sm:text-6xl md:text-7xl font-bold text-white tracking-[-0.035em] leading-[0.98] drop-shadow-md"
                 style={{ fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif" }}
               >
-                Homes,
+                {currentSlide.lines[0]}
                 <br />
-                hostels &amp;
+                {currentSlide.lines[1]}
                 <br />
-                rooms made
+                {currentSlide.lines[2]}
                 <br />
-                for every stay
+                {currentSlide.lines[3]}
               </h2>
+              <p className="text-xs sm:text-sm text-white/90 font-medium max-w-md lg:ml-auto drop-shadow">
+                {currentSlide.subtitle}
+              </p>
             </div>
           </div>
         </div>

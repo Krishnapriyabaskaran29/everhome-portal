@@ -271,6 +271,24 @@ export function AppProvider({ children }) {
     return created;
   };
 
+  const updateProperty = (id, updatedFields) => {
+    setProperties((prev) =>
+      prev.map((p) =>
+        String(p.id) === String(id)
+          ? {
+              ...p,
+              ...updatedFields,
+              ownerId: currentUser?.id || p.ownerId,
+              ownerName: currentUser?.name || p.ownerName,
+              status: "pending",
+              verified: false,
+              adminRemark: "",
+            }
+          : p
+      )
+    );
+  };
+
   const approveProperty = (id, remark = "Verified by Admin") => {
     setProperties((prev) =>
       prev.map((p) =>
@@ -284,11 +302,12 @@ export function AppProvider({ children }) {
   const rejectProperty = (id, remark = "Document needs re-upload") => {
     setProperties((prev) => {
       const target = prev.find((p) => p.id === id);
-      if (target?.ownerId) {
+      if (target) {
         setNotifications((nPrev) => [
           {
             id: `notif-${Date.now()}`,
             ownerId: target.ownerId,
+            ownerName: target.ownerName,
             propertyId: target.id,
             propertyTitle: target.title || "Property Listing",
             message: remark,
@@ -320,6 +339,7 @@ export function AppProvider({ children }) {
         logoutUser,
         properties,
         addProperty,
+        updateProperty,
         approveProperty,
         rejectProperty,
         notifications,
