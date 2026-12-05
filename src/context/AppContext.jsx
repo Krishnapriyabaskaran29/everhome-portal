@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   properties: "everhome_properties_v1",
   notifications: "everhome_notifications_v1",
   uploadEnabled: "everhome_upload_enabled_v1",
+  saved: "everhome_saved_properties_v1",
 };
 
 export const INITIAL_VERIFIED_PROPERTIES = [
@@ -210,6 +211,15 @@ export function AppProvider({ children }) {
     }
   });
 
+    const [savedProperties, setSavedProperties] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.saved);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   useEffect(() => {
     try {
       if (currentUser) {
@@ -245,6 +255,15 @@ export function AppProvider({ children }) {
       // ignore storage errors
     }
   }, [isUploadEnabled]);
+
+  // --- ADD THIS BLOCK HERE ---
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(savedProperties));
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedProperties]);
 
   const loginUser = (userObj) => {
     setCurrentUser(userObj);
@@ -331,6 +350,12 @@ export function AppProvider({ children }) {
     );
   };
 
+    const toggleSaveProperty = (id) => {
+    setSavedProperties((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -347,6 +372,8 @@ export function AppProvider({ children }) {
         isUploadEnabled,
         setIsUploadEnabled,
         toggleUploadEnabled,
+        savedProperties,       // <-- ADD THIS
+        toggleSaveProperty,
       }}
     >
       {children}

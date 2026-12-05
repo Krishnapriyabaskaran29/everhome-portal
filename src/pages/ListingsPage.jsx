@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Users,
   Search,
+  Heart,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -160,7 +161,7 @@ function normalizeGender(item) {
 }
 
 export default function ListingsPage() {
-  const { properties } = useApp();
+  const { properties, savedProperties, toggleSaveProperty } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeCategory = searchParams.get("category") || "All";
@@ -284,7 +285,7 @@ export default function ListingsPage() {
             </div>
           </div>
 
-                    {/* Clean Category Switcher Bar (No Sidebar) */}
+          {/* Clean Category Switcher Bar (No Sidebar) */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
             
             {/* LEFT: Category Pills & Gender Toggle */}
@@ -416,6 +417,25 @@ export default function ListingsPage() {
                           <span>{genderLabel}</span>
                         </span>
                       )}
+
+                      {/* Bottom-Right: Heart Icon */}
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault(); 
+                          e.stopPropagation();
+                          toggleSaveProperty(item.id);
+                        }}
+                        className="absolute bottom-3 right-3 z-10 p-2.5 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110"
+                        aria-label="Save Property"
+                      >
+                        <Heart
+                          className={`w-5 h-5 ${
+                            savedProperties?.includes(item.id)
+                              ? "fill-rose-500 text-rose-500" 
+                              : "text-slate-600"             
+                          }`}
+                        />
+                      </button>
                     </div>
 
                     <div className="p-5 space-y-2">

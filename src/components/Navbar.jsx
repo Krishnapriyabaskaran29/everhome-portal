@@ -4,7 +4,7 @@ import { useApp } from "../context/AppContext";
 import EverHomeLogo from "./EverHomeLogo";
 
 export default function Navbar() {
-  const { currentUser, logoutUser } = useApp();
+  const { currentUser, logoutUser, isUploadEnabled, savedProperties  } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
 
