@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   ArrowLeft,
   Users,
+  Search,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -164,7 +165,7 @@ export default function ListingsPage() {
 
   const activeCategory = searchParams.get("category") || "All";
   const activeGender = searchParams.get("gender") || "";
-  const activeLocation = (searchParams.get("location") || "").trim().toLowerCase();
+  const searchQuery = (searchParams.get("search") || "").trim().toLowerCase();
 
   // Combine any Admin-approved listings from AppContext with sample verified stays
   const verifiedProperties = useMemo(() => {
@@ -197,7 +198,7 @@ export default function ListingsPage() {
         }
       }
 
-      if (activeLocation) {
+      if (searchQuery) {
         const haystack = [
           item.location,
           item.city,
@@ -205,18 +206,19 @@ export default function ListingsPage() {
           item.locality,
           item.address,
           item.title,
+          item.description,
         ]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
-        if (!haystack.includes(activeLocation)) {
+        if (!haystack.includes(searchQuery)) {
           return false;
         }
       }
 
       return true;
     });
-  }, [verifiedProperties, activeCategory, activeGender, activeLocation]);
+  }, [verifiedProperties, activeCategory, activeGender, searchQuery]);
 
   const handleSelectCategory = (cat) => {
     const next = new URLSearchParams(searchParams);
@@ -278,55 +280,81 @@ export default function ListingsPage() {
             <div className="text-xs font-medium text-[#f5f2eb]/90">
               Showing <span className="text-[#191815] font-bold">{filteredListings.length}</span>{" "}
               matching {filteredListings.length === 1 ? "property" : "properties"}
-              {activeLocation ? ` in "${searchParams.get("location")}"` : ""}
+              {searchQuery ? ` for "${searchParams.get("search")}"` : ""}
             </div>
           </div>
 
-          {/* Clean Category Switcher Bar (No Sidebar) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {CATEGORIES.map((cat) => {
-                const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => handleSelectCategory(cat)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium transition ${
-                      isSelected
-                        ? "bg-[#191815] text-[#f5f2eb] shadow-sm"
-                        : "bg-[#f5f2eb]/90 hover:bg-white text-[#191815]"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
-
-            {(activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms") && (
-              <div className="flex items-center gap-1.5 bg-[#191815]/20 p-1 rounded-full">
-                {["All", "Girls", "Boys"].map((g) => {
-                  const active =
-                    (g === "All" && !activeGender) ||
-                    activeGender.toLowerCase() === g.toLowerCase();
+                    {/* Clean Category Switcher Bar (No Sidebar) */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
+            
+            {/* LEFT: Category Pills & Gender Toggle */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {CATEGORIES.map((cat) => {
+                  const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
                   return (
                     <button
-                      key={g}
+                      key={cat}
                       type="button"
-                      onClick={() => handleSelectGender(g)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
-                        active
-                          ? "bg-[#f5f2eb] text-[#191815]"
-                          : "text-[#f5f2eb] hover:bg-[#191815]/20"
+                      onClick={() => handleSelectCategory(cat)}
+                      className={`px-4 py-2 rounded-full text-xs font-medium transition ${
+                        isSelected
+                          ? "bg-[#191815] text-[#f5f2eb] shadow-sm"
+                          : "bg-[#f5f2eb]/90 hover:bg-white text-[#191815]"
                       }`}
                     >
-                      {g}
+                      {cat}
                     </button>
                   );
                 })}
               </div>
-            )}
+
+              {(activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms") && (
+                <div className="flex items-center gap-1.5 bg-[#191815]/20 p-1 rounded-full">
+                  {["All", "Girls", "Boys"].map((g) => {
+                    const active =
+                      (g === "All" && !activeGender) ||
+                      activeGender.toLowerCase() === g.toLowerCase();
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => handleSelectGender(g)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+                          active
+                            ? "bg-[#f5f2eb] text-[#191815]"
+                            : "text-[#f5f2eb] hover:bg-[#191815]/20"
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT: Search Bar */}
+            <div className="relative w-full lg:w-80 shrink-0 flex items-center">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <Search className="h-4 w-4 text-[#8c8478]" />
+              </div>
+              <input
+                type="text"
+                value={searchParams.get("search") || ""}
+                onChange={(e) => {
+                  const next = new URLSearchParams(searchParams);
+                  if (e.target.value) {
+                    next.set("search", e.target.value);
+                  } else {
+                    next.delete("search");
+                  }
+                  setSearchParams(next);
+                }}
+                placeholder="Search city, area, or property..."
+                className="w-full pl-11 pr-4 py-[11px] rounded-full bg-[#f5f2eb] text-[#191815] text-xs font-medium placeholder-[#8c8478] focus:outline-none focus:ring-2 focus:ring-[#191815] shadow-sm transition"
+              />
+            </div>
           </div>
         </div>
       </section>
