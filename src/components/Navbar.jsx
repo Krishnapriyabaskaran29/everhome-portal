@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { ShieldCheck, Building2, LogOut, Search } from "lucide-react";
+import { ShieldCheck, Building2, LogOut, Search, PlusCircle, Heart } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import EverHomeLogo from "./EverHomeLogo";
 
@@ -84,6 +84,11 @@ export default function Navbar() {
                 className="whitespace-nowrap shrink-0 text-[#f5f2eb] hover:text-white transition"
               >
                 Contact
+              </Link>
+
+              <Link to="/saved-properties" className="text-[#f5f2eb] hover:text-white transition flex items-center gap-1">
+                <Heart className="w-3.5 h-3.5" />
+                <span>Saved ({savedProperties?.length || 0})</span>
               </Link>
             </>
           )}
