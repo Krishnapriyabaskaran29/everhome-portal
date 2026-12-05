@@ -44,6 +44,17 @@ export default function SavedPropertiesPage() {
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                       <span>Verified</span>
                     </span>
+                    {/* Bottom-Right: Heart Icon */}
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleSaveProperty(item.id);
+                      }}
+                      className="absolute bottom-3 right-3 z-10 p-2.5 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110"
+                    >
+                      <Heart className="w-5 h-5 fill-rose-500 text-rose-500" />
+                    </button>
                   </div>
                   <div className="p-5 space-y-2">
                     <div className="flex items-center gap-1.5 text-xs text-[#6e675d] font-medium">
@@ -62,14 +73,6 @@ export default function SavedPropertiesPage() {
                     </span>
                   </div>
                 </Link>
-
-                {/* Remove from Saved Button */}
-                <button
-                  onClick={() => toggleSaveProperty(item.id)}
-                  className="absolute bottom-3 right-3 z-10 p-2.5 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110"
-                >
-                  <Heart className="w-5 h-5 fill-rose-500 text-rose-500" />
-                </button>
               </div>
             ))}
           </div>
