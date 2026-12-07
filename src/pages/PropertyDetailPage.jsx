@@ -15,14 +15,46 @@ import {
   Video,
   UserCheck,
   X,
+<<<<<<< HEAD
+  Share2,
+=======
   FileText,
   Sparkles,
   XCircle,
+>>>>>>> main
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85";
+
+// --- SHARE HELPER ---
+async function shareProperty(property) {
+  const propertyUrl = `${window.location.origin}/property/${property.id}`;
+  const priceText = `₹${Number(property.price || property.rent || 0).toLocaleString("en-IN")}`;
+  const catText = (property.category || "Stay") + (property.gender ? ` (${property.gender})` : "");
+
+  const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: property.title,
+        text: shareText,
+        url: propertyUrl,
+      });
+    } catch (err) {
+      // user cancelled
+    }
+  } else {
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n\n👉 ${propertyUrl}`);
+      alert("Property details copied to clipboard! Paste it anywhere to share.");
+    } catch {
+      alert("Unable to share. Copy the URL manually: " + propertyUrl);
+    }
+  }
+}
 
 export default function PropertyDetailPage() {
   const { id } = useParams();
@@ -45,7 +77,6 @@ export default function PropertyDetailPage() {
   );
   const canView = isApproved || isAdmin;
 
-  // --- SITE VISIT STATE ---
   const [showVisitModal, setShowVisitModal] = useState(false);
   const [visitType, setVisitType] = useState("In-Person");
   const [selectedDate, setSelectedDate] = useState("");
@@ -54,7 +85,6 @@ export default function PropertyDetailPage() {
   const [visitorPhone, setVisitorPhone] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  // Generate the next 7 days
   const next7Days = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
@@ -166,12 +196,22 @@ export default function PropertyDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Image + Specifications + Description (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="rounded-3xl overflow-hidden bg-white border border-[#191815]/10 shadow-sm h-72 sm:h-96">
+            
+            {/* IMAGE + Share icon overlay (bottom-right) */}
+            <div className="relative rounded-3xl overflow-hidden bg-white border border-[#191815]/10 shadow-sm h-72 sm:h-96">
               <img
                 src={property.image || property.images?.[0] || FALLBACK_IMAGE}
                 alt={property.title}
                 className="w-full h-full object-cover"
               />
+              <button
+                onClick={() => shareProperty(property)}
+                className="absolute bottom-4 right-4 z-10 p-3 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110"
+                aria-label="Share Property"
+                title="Share Property"
+              >
+                <Share2 className="w-5 h-5 text-[#191815]" />
+              </button>
             </div>
 
             <div className="rounded-3xl bg-white border border-[#191815]/10 p-6 sm:p-8 shadow-xs space-y-5">
@@ -427,7 +467,6 @@ export default function PropertyDetailPage() {
               <div className="text-xs font-bold uppercase tracking-wider text-[#6e675d]">
                 Verified Owner Details
               </div>
-
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
                 <User className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <div>
@@ -437,7 +476,6 @@ export default function PropertyDetailPage() {
                   </div>
                 </div>
               </div>
-
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
                 <Phone className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <div>
@@ -475,7 +513,6 @@ export default function PropertyDetailPage() {
               )}
             </div>
 
-            {/* Visiting Hours Info */}
             {property.visitingHours && (
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
                 <Clock className="w-4 h-4 text-[#8c8478] shrink-0" />
@@ -488,7 +525,6 @@ export default function PropertyDetailPage() {
               </div>
             )}
 
-            {/* Schedule Visit Button */}
             <button
               type="button"
               onClick={() => {
@@ -506,7 +542,7 @@ export default function PropertyDetailPage() {
               to="/contact"
               className="w-full py-3 px-4 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-medium flex items-center justify-center transition"
             >
-              <span>Request Verification</span>
+              <span>Request Verification / Visit Support</span>
             </Link>
           </div>
         </div>
@@ -516,7 +552,10 @@ export default function PropertyDetailPage() {
       {showVisitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl">
+<<<<<<< HEAD
+=======
             {/* Modal Header */}
+>>>>>>> main
             <div className="flex items-center justify-between p-5 border-b border-[#191815]/10 bg-[#f4f1ea] sticky top-0 z-10">
               <div>
                 <h2 className="text-lg font-bold text-[#191815]">
@@ -533,7 +572,6 @@ export default function PropertyDetailPage() {
               </button>
             </div>
 
-            {/* Modal Body */}
             <div className="p-5 space-y-5">
               {isSubmitted ? (
                 <div className="text-center py-8 space-y-3">
@@ -560,7 +598,6 @@ export default function PropertyDetailPage() {
                 </div>
               ) : (
                 <>
-                  {/* Visit Type Toggle */}
                   <div className="flex bg-[#f4f1ea] p-1 rounded-xl">
                     <button
                       type="button"
@@ -586,7 +623,6 @@ export default function PropertyDetailPage() {
                     </button>
                   </div>
 
-                  {/* Date Picker */}
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-[#191815] flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-[#8c8478]" /> Select Date
@@ -613,7 +649,6 @@ export default function PropertyDetailPage() {
                     </div>
                   </div>
 
-                  {/* Time Slot */}
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-[#191815] flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-[#8c8478]" /> Select Time Slot
@@ -640,7 +675,6 @@ export default function PropertyDetailPage() {
                     </div>
                   </div>
 
-                  {/* Name & Phone */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-[#191815] mb-1 block">
@@ -668,7 +702,6 @@ export default function PropertyDetailPage() {
                     </div>
                   </div>
 
-                  {/* Confirm Button */}
                   <button
                     type="button"
                     onClick={() => {

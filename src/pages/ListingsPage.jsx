@@ -11,6 +11,7 @@ import {
   Heart,
   Check,
   X,
+  Share2,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -162,6 +163,36 @@ function normalizeGender(item) {
   return "";
 }
 
+// --- SHARE HELPER ---
+async function shareProperty(property, categoryLabel, genderLabel) {
+  const propertyUrl = `${window.location.origin}/property/${property.id}`;
+  const priceText = `₹${Number(property.price || property.rent || 0).toLocaleString("en-IN")}`;
+  const catText = categoryLabel + (genderLabel ? ` (${genderLabel})` : "");
+
+  // Keep the text clean — no URL in the body
+  const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: property.title,
+        text: shareText,
+        url: propertyUrl,
+      });
+    } catch (err) {
+      // user cancelled — do nothing
+    }
+  } else {
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n\n👉 ${propertyUrl}`);
+      alert("Property details copied to clipboard! Paste it anywhere to share.");
+    } catch {
+      alert("Unable to share. Copy the URL manually: " + propertyUrl);
+    }
+  }
+}
+// --------------------
+
 export default function ListingsPage() {
   const { properties, savedProperties, toggleSaveProperty, compareList, toggleCompare } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -170,7 +201,6 @@ export default function ListingsPage() {
   const activeGender = searchParams.get("gender") || "";
   const searchQuery = (searchParams.get("search") || "").trim().toLowerCase();
 
-  // --- PRICE SLIDER STATE ---
   const [priceRange, setPriceRange] = useState([
     Number(searchParams.get("minPrice")) || 1000,
     Number(searchParams.get("maxPrice")) || 25000,
@@ -192,18 +222,13 @@ export default function ListingsPage() {
     const next = new URLSearchParams(searchParams);
     if (min > 1000) next.set("minPrice", min);
     else next.delete("minPrice");
-
     if (max < 25000) next.set("maxPrice", max);
     else next.delete("maxPrice");
-    
     setSearchParams(next);
   };
-  // --------------------------
 
-  // --- COMPARE MODAL STATE ---
   const [showCompareModal, setShowCompareModal] = useState(false);
 
-  // Combine any Admin-approved listings from AppContext with sample verified stays
   const verifiedProperties = useMemo(() => {
     const contextApproved = (properties || []).filter(
       (p) => p.status === "approved" || p.verified === true
@@ -222,7 +247,6 @@ export default function ListingsPage() {
       if (activeCategory !== "All" && itemCat.toLowerCase() !== activeCategory.toLowerCase()) {
         return false;
       }
-
       if (
         (activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms") &&
         activeGender &&
@@ -233,29 +257,14 @@ export default function ListingsPage() {
           return false;
         }
       }
-
       if (searchQuery) {
         const haystack = [
-          item.location,
-          item.city,
-          item.area,
-          item.locality,
-          item.address,
-          item.title,
-          item.description,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        if (!haystack.includes(searchQuery)) {
-          return false;
-        }
+          item.location, item.city, item.area, item.locality, item.address, item.title, item.description,
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (!haystack.includes(searchQuery)) return false;
       }
-      // Filter by Price
       const itemPrice = Number(item.price || item.rent || 0);
-      if (itemPrice < priceRange[0] || itemPrice > priceRange[1]) {
-        return false;
-      }
+      if (itemPrice < priceRange[0] || itemPrice > priceRange[1]) return false;
       return true;
     });
   }, [verifiedProperties, activeCategory, activeGender, searchQuery, priceRange]);
@@ -267,20 +276,15 @@ export default function ListingsPage() {
       next.delete("gender");
     } else {
       next.set("category", cat);
-      if (cat === "Rental Home") {
-        next.delete("gender");
-      }
+      if (cat === "Rental Home") next.delete("gender");
     }
     setSearchParams(next);
   };
 
   const handleSelectGender = (g) => {
     const next = new URLSearchParams(searchParams);
-    if (!g || g === "All") {
-      next.delete("gender");
-    } else {
-      next.set("gender", g);
-    }
+    if (!g || g === "All") next.delete("gender");
+    else next.set("gender", g);
     setSearchParams(next);
   };
 
@@ -297,7 +301,6 @@ export default function ListingsPage() {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Home</span>
             </Link>
-
             <span className="px-4 py-1.5 rounded-full border border-[#f5f2eb]/40 text-[11px] font-medium tracking-wide">
               Admin Verified Only
             </span>
@@ -316,7 +319,6 @@ export default function ListingsPage() {
                   : ""}
               </h1>
             </div>
-
             <div className="text-xs font-medium text-[#f5f2eb]/90">
               Showing <span className="text-[#191815] font-bold">{filteredListings.length}</span>{" "}
               matching {filteredListings.length === 1 ? "property" : "properties"}
@@ -324,10 +326,7 @@ export default function ListingsPage() {
             </div>
           </div>
 
-          {/* Clean Category Switcher Bar (No Sidebar) */}
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-2">
-            
-            {/* LEFT: Category Pills & Gender Toggle */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {CATEGORIES.map((cat) => {
@@ -374,7 +373,6 @@ export default function ListingsPage() {
               )}
             </div>
 
-            {/* MIDDLE: Price Range Slider */}
             <div className="w-full lg:w-auto lg:max-w-md flex flex-col gap-1 bg-[#191815]/20 p-2.5 rounded-2xl">
               <div className="flex items-center justify-between text-xs font-medium text-[#f5f2eb]">
                 <span>Price Range</span>
@@ -382,12 +380,8 @@ export default function ListingsPage() {
                   ₹{priceRange[0].toLocaleString("en-IN")} - ₹{priceRange[1].toLocaleString("en-IN")}
                 </span>
               </div>
-              
               <div className="relative flex items-center h-6">
-                {/* Background Track */}
                 <div className="absolute w-full h-1.5 bg-[#191815]/40 rounded-full" />
-                
-                {/* Active Highlight Track */}
                 <div
                   className="absolute h-1.5 bg-[#f5f2eb] rounded-full"
                   style={{
@@ -395,8 +389,6 @@ export default function ListingsPage() {
                     right: `${100 - ((priceRange[1] - 1000) / (25000 - 1000)) * 100}%`,
                   }}
                 />
-
-                {/* Min Slider */}
                 <input
                   type="range"
                   min="1000"
@@ -406,8 +398,6 @@ export default function ListingsPage() {
                   onChange={handleMinPriceChange}
                   className="absolute w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#f5f2eb] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#191815] [&::-webkit-slider-thumb]:cursor-pointer z-20"
                 />
-
-                {/* Max Slider */}
                 <input
                   type="range"
                   min="1000"
@@ -420,7 +410,6 @@ export default function ListingsPage() {
               </div>
             </div>
 
-            {/* RIGHT: Search Bar */}
             <div className="relative w-full lg:w-80 shrink-0 flex items-center">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <Search className="h-4 w-4 text-[#8c8478]" />
@@ -430,11 +419,8 @@ export default function ListingsPage() {
                 value={searchParams.get("search") || ""}
                 onChange={(e) => {
                   const next = new URLSearchParams(searchParams);
-                  if (e.target.value) {
-                    next.set("search", e.target.value);
-                  } else {
-                    next.delete("search");
-                  }
+                  if (e.target.value) next.set("search", e.target.value);
+                  else next.delete("search");
                   setSearchParams(next);
                 }}
                 placeholder="Search city, area, or property..."
@@ -539,43 +525,54 @@ export default function ListingsPage() {
                     </div>
                   </div>
 
-                  <div className="px-5 py-4 border-t border-[#191815]/10 flex flex-wrap items-center justify-between gap-3 bg-[#faf8f4]">
-                    <div>
+                  {/* NEW FOOTER: Price → Type → Compare → Share */}
+                  <div className="px-5 py-4 border-t border-[#191815]/10 flex items-center justify-between gap-2 bg-[#faf8f4]">
+                    <div className="shrink-0">
                       <span className="text-sm font-bold text-[#191815]">
                         ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
                       </span>
                       <span className="text-[11px] text-[#6e675d] ml-1">
-                        {catLabel === "Rental Home" ? "/ month" : "/ bed"}
+                        {catLabel === "Rental Home" ? "/mo" : "/bed"}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      {/* Compare Checkbox */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleCompare(item.id);
-                        }}
-                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${
-                          compareList.includes(item.id)
-                            ? "bg-[#191815] text-[#f5f2eb]"
-                            : "bg-white border border-[#191815]/20 text-[#191815] hover:bg-[#f4f1ea]"
-                        }`}
-                      >
-                        <div className={`w-3.5 h-3.5 rounded-sm flex items-center justify-center border ${
-                          compareList.includes(item.id) ? "border-[#f5f2eb]" : "border-[#191815]/40"
-                        }`}>
-                          {compareList.includes(item.id) && <Check className="w-3 h-3" />}
-                        </div>
-                        Compare
-                      </button>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#191815] shrink-0">
+                      <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
+                      <span>{catLabel}</span>
+                    </span>
 
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#191815]">
-                        <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
-                        <span>{catLabel}</span>
-                      </span>
-                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleCompare(item.id);
+                      }}
+                      className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-semibold transition shrink-0 ${
+                        compareList.includes(item.id)
+                          ? "bg-[#191815] text-[#f5f2eb]"
+                          : "bg-white border border-[#191815]/20 text-[#191815] hover:bg-[#f4f1ea]"
+                      }`}
+                    >
+                      <div className={`w-3 h-3 rounded-sm flex items-center justify-center border ${
+                        compareList.includes(item.id) ? "border-[#f5f2eb]" : "border-[#191815]/40"
+                      }`}>
+                        {compareList.includes(item.id) && <Check className="w-2.5 h-2.5" />}
+                      </div>
+                      <span>Compare</span>
+                    </button>
+
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        shareProperty(item, catLabel, genderLabel);
+                      }}
+                      className="p-1.5 rounded-lg bg-white border border-[#191815]/20 text-[#191815] hover:bg-[#f4f1ea] transition shrink-0"
+                      aria-label="Share Property"
+                      title="Share Property"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </Link>
               );
@@ -584,11 +581,11 @@ export default function ListingsPage() {
         )}
       </section>
 
-      {/* Floating Compare Bar (Slim & Non-Blocking) */}
+      {/* Floating Compare Bar */}
       {compareList.length > 0 && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-2xl">
           <div className="bg-[#191815] text-[#f5f2eb] rounded-full shadow-2xl p-2 pr-3 flex items-center justify-between gap-3 border border-white/10">
-            <div className="flex items-center gap-2 overflow-x-auto pl-2">
+            <div className="flex items-center gap-2 overflow-x-auto pl-2 py-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#8c8478] shrink-0">
                 Compare ({compareList.length}/3)
               </span>
@@ -612,7 +609,6 @@ export default function ListingsPage() {
                 );
               })}
             </div>
-            
             <button
               onClick={() => setShowCompareModal(true)}
               className="px-4 py-1.5 rounded-full bg-[#f5f2eb] hover:bg-white text-[#191815] text-[11px] font-bold transition whitespace-nowrap"
@@ -627,8 +623,6 @@ export default function ListingsPage() {
       {showCompareModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
-            
-            {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-[#191815]/10 bg-[#f4f1ea]">
               <h2 className="text-xl font-bold text-[#191815]">Compare Properties</h2>
               <button
@@ -638,8 +632,6 @@ export default function ListingsPage() {
                 <X className="w-5 h-5 text-[#191815]" />
               </button>
             </div>
-
-            {/* Modal Body: Comparison Table */}
             <div className="overflow-auto p-6">
               <table className="w-full text-left border-collapse">
                 <thead>
