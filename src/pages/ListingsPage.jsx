@@ -9,6 +9,8 @@ import {
   Users,
   Search,
   Heart,
+  Check,
+  X,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -161,7 +163,7 @@ function normalizeGender(item) {
 }
 
 export default function ListingsPage() {
-  const { properties, savedProperties, toggleSaveProperty } = useApp();
+  const { properties, savedProperties, toggleSaveProperty, compareList, toggleCompare } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeCategory = searchParams.get("category") || "All";
@@ -197,6 +199,9 @@ export default function ListingsPage() {
     setSearchParams(next);
   };
   // --------------------------
+
+  // --- COMPARE MODAL STATE ---
+  const [showCompareModal, setShowCompareModal] = useState(false);
 
   // Combine any Admin-approved listings from AppContext with sample verified stays
   const verifiedProperties = useMemo(() => {
@@ -441,7 +446,7 @@ export default function ListingsPage() {
       </section>
 
       {/* Full-Width Listings Grid */}
-      <section className="w-full px-6 md:px-12 py-10">
+      <section className="w-full px-6 md:px-12 py-10 pb-28">
         {filteredListings.length === 0 ? (
           <div className="w-full rounded-3xl bg-white/80 border border-[#191815]/10 p-10 text-center space-y-4">
             <p className="text-lg font-bold text-[#191815]">
@@ -534,7 +539,7 @@ export default function ListingsPage() {
                     </div>
                   </div>
 
-                  <div className="px-5 py-4 border-t border-[#191815]/10 flex items-center justify-between bg-[#faf8f4]">
+                  <div className="px-5 py-4 border-t border-[#191815]/10 flex flex-wrap items-center justify-between gap-3 bg-[#faf8f4]">
                     <div>
                       <span className="text-sm font-bold text-[#191815]">
                         ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
@@ -544,11 +549,33 @@ export default function ListingsPage() {
                       </span>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#191815]">
-                      <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
-                      <span>{catLabel}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {/* Compare Checkbox */}
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          toggleCompare(item.id);
+                        }}
+                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                          compareList.includes(item.id)
+                            ? "bg-[#191815] text-[#f5f2eb]"
+                            : "bg-white border border-[#191815]/20 text-[#191815] hover:bg-[#f4f1ea]"
+                        }`}
+                      >
+                        <div className={`w-3.5 h-3.5 rounded-sm flex items-center justify-center border ${
+                          compareList.includes(item.id) ? "border-[#f5f2eb]" : "border-[#191815]/40"
+                        }`}>
+                          {compareList.includes(item.id) && <Check className="w-3 h-3" />}
+                        </div>
+                        Compare
+                      </button>
+
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#191815]">
+                        <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
+                        <span>{catLabel}</span>
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );
@@ -556,6 +583,139 @@ export default function ListingsPage() {
           </div>
         )}
       </section>
+
+      {/* Floating Compare Bar (Slim & Non-Blocking) */}
+      {compareList.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-2xl">
+          <div className="bg-[#191815] text-[#f5f2eb] rounded-full shadow-2xl p-2 pr-3 flex items-center justify-between gap-3 border border-white/10">
+            <div className="flex items-center gap-2 overflow-x-auto pl-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8c8478] shrink-0">
+                Compare ({compareList.length}/3)
+              </span>
+              {compareList.map((id) => {
+                const item = verifiedProperties.find((p) => p.id === id);
+                if (!item) return null;
+                return (
+                  <div key={id} className="relative shrink-0 mr-1.5 mt-1">
+                    <img
+                      src={item.image || FALLBACK_IMAGE}
+                      alt={item.title}
+                      className="w-9 h-9 rounded-full object-cover border-2 border-[#191815]"
+                    />
+                    <button
+                      onClick={() => toggleCompare(id)}
+                      className="absolute -top-1.5 -right-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-1 shadow-md border-2 border-[#191815] transition hover:scale-110 flex items-center justify-center"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            
+            <button
+              onClick={() => setShowCompareModal(true)}
+              className="px-4 py-1.5 rounded-full bg-[#f5f2eb] hover:bg-white text-[#191815] text-[11px] font-bold transition whitespace-nowrap"
+            >
+              Compare Now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Compare Modal */}
+      {showCompareModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+            
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#191815]/10 bg-[#f4f1ea]">
+              <h2 className="text-xl font-bold text-[#191815]">Compare Properties</h2>
+              <button
+                onClick={() => setShowCompareModal(false)}
+                className="p-2 rounded-full hover:bg-[#191815]/10 transition"
+              >
+                <X className="w-5 h-5 text-[#191815]" />
+              </button>
+            </div>
+
+            {/* Modal Body: Comparison Table */}
+            <div className="overflow-auto p-6">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr>
+                    <th className="p-4 border-b border-[#191815]/10 w-32 text-xs font-bold uppercase text-[#6e675d]">
+                      Feature
+                    </th>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      if (!item) return null;
+                      return (
+                        <th key={id} className="p-4 border-b border-[#191815]/10 align-top min-w-[200px]">
+                          <img
+                            src={item.image || FALLBACK_IMAGE}
+                            alt={item.title}
+                            className="w-full h-32 object-cover rounded-xl mb-3"
+                          />
+                          <div className="text-sm font-bold text-[#191815] line-clamp-2">
+                            {item.title}
+                          </div>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="text-sm text-[#191815]">
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Price</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 font-bold text-emerald-700">
+                          ₹{Number(item?.price || item?.rent || 0).toLocaleString("en-IN")}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Location</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 text-xs">
+                          {item?.location || item?.city || "N/A"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Category</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 text-xs">
+                          {normalizeCategory(item || {})}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Gender</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 text-xs">
+                          {normalizeGender(item || {}) || "N/A"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -220,6 +220,8 @@ export function AppProvider({ children }) {
     }
   });
 
+  const [compareList, setCompareList] = useState([]);
+
   useEffect(() => {
     try {
       if (currentUser) {
@@ -356,6 +358,17 @@ export function AppProvider({ children }) {
     );
   };
 
+  const toggleCompare = (id) => {
+    setCompareList((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= 3) {
+        alert("You can compare up to 3 properties at a time.");
+        return prev;
+      }
+      return [...prev, id];
+    });
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -374,6 +387,8 @@ export function AppProvider({ children }) {
         toggleUploadEnabled,
         savedProperties,       // <-- ADD THIS
         toggleSaveProperty,
+        compareList,
+        toggleCompare,
       }}
     >
       {children}
