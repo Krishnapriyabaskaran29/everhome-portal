@@ -35,6 +35,7 @@ export default function PostPropertyPage() {
   const [description, setDescription] = useState("");
   const [pattaFileName, setPattaFileName] = useState("");
   const [photoPreview, setPhotoPreview] = useState("");
+  const [visitingHours, setVisitingHours] = useState("All Days (10 AM - 6 PM)");
 
   useEffect(() => {
     if (!editId || !Array.isArray(properties)) return;
@@ -51,6 +52,7 @@ export default function PostPropertyPage() {
       if (existing.image || existing.images?.[0]) {
         setPhotoPreview(existing.image || existing.images[0]);
       }
+      if (existing.visitingHours) setVisitingHours(existing.visitingHours);
     }
   }, [editId, properties]);
 
@@ -98,6 +100,7 @@ export default function PostPropertyPage() {
       ownerPhone: ownerPhone.trim(),
       docType: category === "Hostels" ? "Hostel Certificate" : "House Patta Copy",
       pattaFileName: pattaFileName || "patta_document_upload.pdf",
+      visitingHours: visitingHours,
       description:
         description.trim() ||
         `${bhkType} • ${furnishing} property submitted for EverHome verification.`,
@@ -337,6 +340,35 @@ export default function PostPropertyPage() {
               placeholder="Parking, water supply, Wi-Fi, food/meals, nearby landmarks..."
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs text-[#191815] focus:outline-none focus:border-[#191815]"
             />
+          </div>
+
+                    {/* Visiting Hours */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[#191815]">
+              When can customers visit? (Visiting Hours)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {[
+                "All Days (10 AM - 6 PM)",
+                "Weekends Only",
+                "Weekdays Only",
+                "Morning (10 AM - 12 PM)",
+                "Evening (4 PM - 7 PM)",
+              ].map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setVisitingHours(option)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-medium transition ${
+                    visitingHours === option
+                      ? "bg-[#191815] text-[#f5f2eb]"
+                      : "bg-[#f4f1ea] text-[#191815] hover:bg-[#e8e2d5]"
+                  }`}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Document & Photo Upload Boxes */}

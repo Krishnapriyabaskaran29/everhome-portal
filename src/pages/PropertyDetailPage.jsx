@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
@@ -8,6 +9,12 @@ import {
   ArrowLeft,
   Users,
   CheckCircle2,
+  Heart,
+  Calendar,
+  Clock,
+  Video,
+  UserCheck,
+  X,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -18,6 +25,7 @@ export default function PropertyDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const app = useApp() || {};
+  const { savedProperties = [], toggleSaveProperty, scheduleVisit } = app;
   const list = Array.isArray(app.properties) ? app.properties : [];
   const currentUser = app.currentUser || null;
 
@@ -26,6 +34,27 @@ export default function PropertyDetailPage() {
     property && (property.status === "approved" || property.verified === true)
   );
   const canView = isApproved || currentUser?.role === "admin";
+
+  // --- SITE VISIT STATE ---
+  const [showVisitModal, setShowVisitModal] = useState(false);
+  const [visitType, setVisitType] = useState("In-Person");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [selectedSlot, setSelectedSlot] = useState("Morning (10 AM - 12 PM)");
+  const [visitorName, setVisitorName] = useState("");
+  const [visitorPhone, setVisitorPhone] = useState("");
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  // Generate the next 7 days
+  const next7Days = Array.from({ length: 7 }).map((_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return {
+      dateStr: d.toISOString().split("T")[0],
+      dayName: d.toLocaleDateString("en-IN", { weekday: "short" }),
+      dayNum: d.getDate(),
+      month: d.toLocaleDateString("en-IN", { month: "short" }),
+    };
+  });
 
   if (!property || !canView) {
     return (
@@ -106,10 +135,25 @@ export default function PropertyDetailPage() {
                   </span>
                 )}
               </div>
-
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#191815]">
-                {property.title}
-              </h1>
+              
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#191815]">
+                  {property.title}
+                </h1>
+                <button
+                  onClick={() => toggleSaveProperty(property.id)}
+                  className="p-2.5 rounded-full bg-[#f4f1ea] hover:bg-[#e6e0d4] transition shrink-0 mt-1 shadow-sm"
+                  aria-label="Save Property"
+                >
+                  <Heart
+                    className={`w-6 h-6 transition-colors ${
+                      savedProperties.includes(property.id)
+                        ? "fill-rose-500 text-rose-500"
+                        : "text-[#6e675d]"
+                    }`}
+                  />
+                </button>
+              </div>
 
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-[#524e46] font-medium">
                 <MapPin className="w-4 h-4 text-[#8c8478]" />
@@ -174,15 +218,207 @@ export default function PropertyDetailPage() {
               </div>
             </div>
 
+            {/* Visiting Hours Info */}
+            {property.visitingHours && (
+              <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
+                <Clock className="w-4 h-4 text-[#8c8478]" />
+                <div>
+                  <div className="text-[11px] text-[#6e675d]">Visiting Hours</div>
+                  <div className="font-bold text-[#191815]">{property.visitingHours}</div>
+                </div>
+              </div>
+            )}
+
+            {/* Schedule Visit Button */}
+            <button
+              onClick={() => {
+                setShowVisitModal(true);
+                setIsSubmitted(false);
+                setSelectedDate(next7Days[0].dateStr);
+              }}
+              className="w-full py-3 px-4 rounded-xl bg-[#8c8478] hover:bg-[#7a7266] text-[#f5f2eb] text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm"
+            >
+              <Calendar className="w-4 h-4" />
+              <span>Schedule a Site Visit</span>
+            </button>
+
             <Link
               to="/contact"
               className="w-full py-3 px-4 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-medium flex items-center justify-center transition"
             >
-              <span>Request Verification / Visit Support</span>
+              <span>Request Verification</span>
             </Link>
           </div>
         </div>
       </div>
+
+      {/* Schedule Visit Modal */}
+      {showVisitModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl">
+            
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-5 border-b border-[#191815]/10 bg-[#f4f1ea] sticky top-0 z-10">
+              <div>
+                <h2 className="text-lg font-bold text-[#191815]">Schedule a Site Visit</h2>
+                <p className="text-xs text-[#6e675d]">{property.title}</p>
+              </div>
+              <button
+                onClick={() => setShowVisitModal(false)}
+                className="p-2 rounded-full hover:bg-[#191815]/10 transition"
+              >
+                <X className="w-5 h-5 text-[#191815]" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 space-y-5">
+              {isSubmitted ? (
+                <div className="text-center py-8 space-y-3">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
+                    <UserCheck className="w-8 h-8 text-emerald-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-[#191815]">Visit Requested!</h3>
+                  <p className="text-xs text-[#6e675d] max-w-xs mx-auto">
+                    Your visit request has been sent to the owner. They will confirm your slot shortly via phone or WhatsApp.
+                  </p>
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                    Status: Pending Owner Confirmation
+                  </span>
+                  <button
+                    onClick={() => setShowVisitModal(false)}
+                    className="block mx-auto mt-4 px-6 py-2.5 rounded-xl bg-[#191815] text-[#f5f2eb] text-xs font-bold"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Visit Type Toggle */}
+                  <div className="flex bg-[#f4f1ea] p-1 rounded-xl">
+                    <button
+                      onClick={() => setVisitType("In-Person")}
+                      className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                        visitType === "In-Person" ? "bg-white shadow-sm text-[#191815]" : "text-[#6e675d]"
+                      }`}
+                    >
+                      <UserCheck className="w-3.5 h-3.5" /> In-Person
+                    </button>
+                    <button
+                      onClick={() => setVisitType("Video Call")}
+                      className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                        visitType === "Video Call" ? "bg-white shadow-sm text-[#191815]" : "text-[#6e675d]"
+                      }`}
+                    >
+                      <Video className="w-3.5 h-3.5" /> Video Call
+                    </button>
+                  </div>
+
+                  {/* Date Picker */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-[#191815] flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#8c8478]" /> Select Date
+                    </label>
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                      {next7Days.map((d) => (
+                        <button
+                          key={d.dateStr}
+                          onClick={() => setSelectedDate(d.dateStr)}
+                          className={`flex flex-col items-center justify-center min-w-[60px] py-2 rounded-xl border text-xs transition shrink-0 ${
+                            selectedDate === d.dateStr
+                              ? "bg-[#191815] border-[#191815] text-white"
+                              : "bg-white border-[#191815]/20 text-[#191815] hover:border-[#191815]"
+                          }`}
+                        >
+                          <span className="text-[10px] opacity-80">{d.dayName}</span>
+                          <span className="text-base font-bold leading-none my-1">{d.dayNum}</span>
+                          <span className="text-[10px] opacity-80">{d.month}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Time Slot */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-[#191815] flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#8c8478]" /> Select Time Slot
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        "Morning (10 AM - 12 PM)",
+                        "Afternoon (2 PM - 4 PM)",
+                        "Evening (5 PM - 7 PM)",
+                      ].map((slot) => (
+                        <button
+                          key={slot}
+                          onClick={() => setSelectedSlot(slot)}
+                          className={`px-3 py-2 rounded-xl text-xs font-medium transition ${
+                            selectedSlot === slot
+                              ? "bg-[#191815] text-white"
+                              : "bg-[#f4f1ea] text-[#191815] hover:bg-[#e8e2d5]"
+                          }`}
+                        >
+                          {slot}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Name & Phone */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-[#191815] mb-1 block">Your Name</label>
+                      <input
+                        type="text"
+                        value={visitorName}
+                        onChange={(e) => setVisitorName(e.target.value)}
+                        placeholder="e.g. Priya"
+                        className="w-full px-3 py-2 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-[#191815] mb-1 block">Phone Number</label>
+                      <input
+                        type="tel"
+                        value={visitorPhone}
+                        onChange={(e) => setVisitorPhone(e.target.value)}
+                        placeholder="98400 00000"
+                        className="w-full px-3 py-2 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Confirm Button */}
+                  <button
+                    onClick={() => {
+                      if (!selectedDate || !visitorName || !visitorPhone) {
+                        alert("Please fill all fields before confirming.");
+                        return;
+                      }
+                      scheduleVisit({
+                        propertyId: property.id,
+                        propertyTitle: property.title,
+                        ownerId: property.ownerId,
+                        ownerName: property.ownerName,
+                        visitType,
+                        date: selectedDate,
+                        timeSlot: selectedSlot,
+                        visitorName,
+                        visitorPhone,
+                        createdAt: new Date().toISOString(),
+                      });
+                      setIsSubmitted(true);
+                    }}
+                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                  >
+                    Confirm Visit
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

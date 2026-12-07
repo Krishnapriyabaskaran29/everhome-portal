@@ -12,6 +12,7 @@ import AdminReviewPage from "./pages/AdminReviewPage";
 import AboutPage from "./pages/AboutUsPage";
 import ContactPage from "./pages/ContactPage";
 import CustomerDashboard from "./pages/CustomerDashboard";
+import SavedPropertiesPage from "./pages/SavedPropertiesPage";
 import "./App.css";
 
 function RoleRoutes() {
@@ -96,6 +97,18 @@ function RoleRoutes() {
             element={
               currentUser?.role === "customer" ? (
                 <ContactPage />
+              ) : (
+                <Navigate to={getRoleHome()} replace />
+              )
+            }
+          />
+
+          {/* ADD THIS ROUTE HERE */}
+          <Route
+            path="/saved-properties"
+            element={
+              currentUser?.role === "customer" ? (
+                <SavedPropertiesPage />
               ) : (
                 <Navigate to={getRoleHome()} replace />
               )

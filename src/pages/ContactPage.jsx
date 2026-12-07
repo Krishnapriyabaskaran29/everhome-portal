@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {Link} from "react-router-dom";
 import {
   Phone,
   Mail,
@@ -6,6 +7,7 @@ import {
   Send,
   CheckCircle2,
   HelpCircle,
+  ArrowUpRight,
 } from "lucide-react";
 
 export default function ContactPage() {
@@ -225,10 +227,20 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#8c8478] text-[#f5f2eb] p-4 text-xs flex items-center justify-between">
-                <span className="font-medium">EverHome Support Desk</span>
-                <span className="font-bold text-[#191815]">Tamil Nadu</span>
-              </div>
+              <a
+                href="https://mail.google.com/mail/?view=cm&fs=1&to=support@everhome.in&su=Support%20Request%20-%20EverHome"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group rounded-2xl bg-[#8c8478] hover:bg-[#7a7266] text-[#f5f2eb] p-4 text-xs flex items-center justify-between transition-all duration-300 shadow-sm hover:shadow-md"
+              >
+                <span className="font-medium flex items-center gap-1.5">
+                  EverHome Support Desk
+                </span>
+                <div className="flex items-center gap-1.5 font-bold text-[#191815]">
+                  <span>Tamil Nadu</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+              </a>
             </div>
           </div>
         </div>

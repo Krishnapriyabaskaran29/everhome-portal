@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   properties: "everhome_properties_v1",
   notifications: "everhome_notifications_v1",
   uploadEnabled: "everhome_upload_enabled_v1",
+  saved: "everhome_saved_properties_v1",
 };
 
 export const INITIAL_VERIFIED_PROPERTIES = [
@@ -210,6 +211,26 @@ export function AppProvider({ children }) {
     }
   });
 
+    const [savedProperties, setSavedProperties] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.saved);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [compareList, setCompareList] = useState([]);
+
+  const [siteVisits, setSiteVisits] = useState(() => {
+    try {
+      const saved = localStorage.getItem("everhome_visits_v1");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   useEffect(() => {
     try {
       if (currentUser) {
@@ -245,6 +266,21 @@ export function AppProvider({ children }) {
       // ignore storage errors
     }
   }, [isUploadEnabled]);
+
+  // --- ADD THIS BLOCK HERE ---
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(savedProperties));
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedProperties]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("everhome_visits_v1", JSON.stringify(siteVisits));
+    } catch {}
+  }, [siteVisits]);
 
   const loginUser = (userObj) => {
     setCurrentUser(userObj);
@@ -331,6 +367,81 @@ export function AppProvider({ children }) {
     );
   };
 
+    const toggleSaveProperty = (id) => {
+    setSavedProperties((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleCompare = (id) => {
+    setCompareList((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= 3) {
+        alert("You can compare up to 3 properties at a time.");
+        return prev;
+      }
+      return [...prev, id];
+    });
+  };
+
+    /*const scheduleVisit = (visitData) => {
+    const newVisit = {
+      id: `visit-${Date.now()}`,
+      status: "Pending Owner Confirmation",
+      ownerId: visitData.ownerId || "owner-1",
+      ...visitData,
+    };
+    setSiteVisits((prev) => [newVisit, ...prev]);
+    return newVisit;
+  };*/
+
+    const scheduleVisit = (visitData) => {
+    const newVisit = {
+      id: `visit-${Date.now()}`,
+      status: "Pending Owner Confirmation",
+      ownerId: visitData.ownerId || "owner-1",
+      ownerName: visitData.ownerName || "Verified Owner",
+      propertyId: visitData.propertyId || "",
+      propertyTitle: visitData.propertyTitle || "Property",
+      visitType: visitData.visitType || "In-Person",
+      date: visitData.date || "",
+      timeSlot: visitData.timeSlot || "",
+      visitorName: visitData.visitorName || "Guest",
+      visitorPhone: visitData.visitorPhone || "",
+      createdAt: new Date().toISOString(),
+    };
+    setSiteVisits((prev) => [newVisit, ...prev]);
+    return newVisit;
+  };
+
+    const updateVisitStatus = (visitId, status) => {
+    setSiteVisits((prev) =>
+      prev.map((v) =>
+        v.id === visitId ? { ...v, status, updatedAt: new Date().toISOString() } : v
+      )
+    );
+  };
+
+  const acceptVisit = (visitId) => updateVisitStatus(visitId, "Confirmed");
+
+  const declineVisit = (visitId) => updateVisitStatus(visitId, "Declined");
+
+  const rescheduleVisit = (visitId, newDate, newTimeSlot) => {
+    setSiteVisits((prev) =>
+      prev.map((v) =>
+        v.id === visitId
+          ? {
+              ...v,
+              status: "Rescheduled",
+              suggestedDate: newDate,
+              suggestedTime: newTimeSlot,
+              updatedAt: new Date().toISOString(),
+            }
+          : v
+      )
+    );
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -347,6 +458,15 @@ export function AppProvider({ children }) {
         isUploadEnabled,
         setIsUploadEnabled,
         toggleUploadEnabled,
+        savedProperties,       
+        toggleSaveProperty,
+        compareList,
+        toggleCompare,
+        siteVisits,
+        scheduleVisit,
+        acceptVisit,       
+        declineVisit,      
+        rescheduleVisit,
       }}
     >
       {children}

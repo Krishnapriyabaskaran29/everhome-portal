@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ShieldCheck,
@@ -7,6 +7,10 @@ import {
   ArrowUpRight,
   ArrowLeft,
   Users,
+  Search,
+  Heart,
+  Check,
+  X,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -159,12 +163,45 @@ function normalizeGender(item) {
 }
 
 export default function ListingsPage() {
-  const { properties } = useApp();
+  const { properties, savedProperties, toggleSaveProperty, compareList, toggleCompare } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeCategory = searchParams.get("category") || "All";
   const activeGender = searchParams.get("gender") || "";
-  const activeLocation = (searchParams.get("location") || "").trim().toLowerCase();
+  const searchQuery = (searchParams.get("search") || "").trim().toLowerCase();
+
+  // --- PRICE SLIDER STATE ---
+  const [priceRange, setPriceRange] = useState([
+    Number(searchParams.get("minPrice")) || 1000,
+    Number(searchParams.get("maxPrice")) || 25000,
+  ]);
+
+  const handleMinPriceChange = (e) => {
+    const value = Math.min(Number(e.target.value), priceRange[1] - 500);
+    setPriceRange([value, priceRange[1]]);
+    updatePriceParams(value, priceRange[1]);
+  };
+
+  const handleMaxPriceChange = (e) => {
+    const value = Math.max(Number(e.target.value), priceRange[0] + 500);
+    setPriceRange([priceRange[0], value]);
+    updatePriceParams(priceRange[0], value);
+  };
+
+  const updatePriceParams = (min, max) => {
+    const next = new URLSearchParams(searchParams);
+    if (min > 1000) next.set("minPrice", min);
+    else next.delete("minPrice");
+
+    if (max < 25000) next.set("maxPrice", max);
+    else next.delete("maxPrice");
+    
+    setSearchParams(next);
+  };
+  // --------------------------
+
+  // --- COMPARE MODAL STATE ---
+  const [showCompareModal, setShowCompareModal] = useState(false);
 
   // Combine any Admin-approved listings from AppContext with sample verified stays
   const verifiedProperties = useMemo(() => {
@@ -197,7 +234,7 @@ export default function ListingsPage() {
         }
       }
 
-      if (activeLocation) {
+      if (searchQuery) {
         const haystack = [
           item.location,
           item.city,
@@ -205,18 +242,23 @@ export default function ListingsPage() {
           item.locality,
           item.address,
           item.title,
+          item.description,
         ]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
-        if (!haystack.includes(activeLocation)) {
+        if (!haystack.includes(searchQuery)) {
           return false;
         }
       }
-
+      // Filter by Price
+      const itemPrice = Number(item.price || item.rent || 0);
+      if (itemPrice < priceRange[0] || itemPrice > priceRange[1]) {
+        return false;
+      }
       return true;
     });
-  }, [verifiedProperties, activeCategory, activeGender, activeLocation]);
+  }, [verifiedProperties, activeCategory, activeGender, searchQuery, priceRange]);
 
   const handleSelectCategory = (cat) => {
     const next = new URLSearchParams(searchParams);
@@ -278,61 +320,133 @@ export default function ListingsPage() {
             <div className="text-xs font-medium text-[#f5f2eb]/90">
               Showing <span className="text-[#191815] font-bold">{filteredListings.length}</span>{" "}
               matching {filteredListings.length === 1 ? "property" : "properties"}
-              {activeLocation ? ` in "${searchParams.get("location")}"` : ""}
+              {searchQuery ? ` for "${searchParams.get("search")}"` : ""}
             </div>
           </div>
 
           {/* Clean Category Switcher Bar (No Sidebar) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {CATEGORIES.map((cat) => {
-                const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => handleSelectCategory(cat)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium transition ${
-                      isSelected
-                        ? "bg-[#191815] text-[#f5f2eb] shadow-sm"
-                        : "bg-[#f5f2eb]/90 hover:bg-white text-[#191815]"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
-
-            {(activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms") && (
-              <div className="flex items-center gap-1.5 bg-[#191815]/20 p-1 rounded-full">
-                {["All", "Girls", "Boys"].map((g) => {
-                  const active =
-                    (g === "All" && !activeGender) ||
-                    activeGender.toLowerCase() === g.toLowerCase();
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-2">
+            
+            {/* LEFT: Category Pills & Gender Toggle */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {CATEGORIES.map((cat) => {
+                  const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
                   return (
                     <button
-                      key={g}
+                      key={cat}
                       type="button"
-                      onClick={() => handleSelectGender(g)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
-                        active
-                          ? "bg-[#f5f2eb] text-[#191815]"
-                          : "text-[#f5f2eb] hover:bg-[#191815]/20"
+                      onClick={() => handleSelectCategory(cat)}
+                      className={`px-4 py-2 rounded-full text-xs font-medium transition ${
+                        isSelected
+                          ? "bg-[#191815] text-[#f5f2eb] shadow-sm"
+                          : "bg-[#f5f2eb]/90 hover:bg-white text-[#191815]"
                       }`}
                     >
-                      {g}
+                      {cat}
                     </button>
                   );
                 })}
               </div>
-            )}
+
+              {(activeCategory === "Hostels" || activeCategory === "Bachelor Sharing Rooms") && (
+                <div className="flex items-center gap-1.5 bg-[#191815]/20 p-1 rounded-full">
+                  {["All", "Girls", "Boys"].map((g) => {
+                    const active =
+                      (g === "All" && !activeGender) ||
+                      activeGender.toLowerCase() === g.toLowerCase();
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => handleSelectGender(g)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+                          active
+                            ? "bg-[#f5f2eb] text-[#191815]"
+                            : "text-[#f5f2eb] hover:bg-[#191815]/20"
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* MIDDLE: Price Range Slider */}
+            <div className="w-full lg:w-auto lg:max-w-md flex flex-col gap-1 bg-[#191815]/20 p-2.5 rounded-2xl">
+              <div className="flex items-center justify-between text-xs font-medium text-[#f5f2eb]">
+                <span>Price Range</span>
+                <span className="font-bold text-[#191815] bg-[#f5f2eb] px-2 py-0.5 rounded-md">
+                  ₹{priceRange[0].toLocaleString("en-IN")} - ₹{priceRange[1].toLocaleString("en-IN")}
+                </span>
+              </div>
+              
+              <div className="relative flex items-center h-6">
+                {/* Background Track */}
+                <div className="absolute w-full h-1.5 bg-[#191815]/40 rounded-full" />
+                
+                {/* Active Highlight Track */}
+                <div
+                  className="absolute h-1.5 bg-[#f5f2eb] rounded-full"
+                  style={{
+                    left: `${((priceRange[0] - 1000) / (25000 - 1000)) * 100}%`,
+                    right: `${100 - ((priceRange[1] - 1000) / (25000 - 1000)) * 100}%`,
+                  }}
+                />
+
+                {/* Min Slider */}
+                <input
+                  type="range"
+                  min="1000"
+                  max="25000"
+                  step="500"
+                  value={priceRange[0]}
+                  onChange={handleMinPriceChange}
+                  className="absolute w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#f5f2eb] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#191815] [&::-webkit-slider-thumb]:cursor-pointer z-20"
+                />
+
+                {/* Max Slider */}
+                <input
+                  type="range"
+                  min="1000"
+                  max="25000"
+                  step="500"
+                  value={priceRange[1]}
+                  onChange={handleMaxPriceChange}
+                  className="absolute w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#f5f2eb] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#191815] [&::-webkit-slider-thumb]:cursor-pointer z-20"
+                />
+              </div>
+            </div>
+
+            {/* RIGHT: Search Bar */}
+            <div className="relative w-full lg:w-80 shrink-0 flex items-center">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <Search className="h-4 w-4 text-[#8c8478]" />
+              </div>
+              <input
+                type="text"
+                value={searchParams.get("search") || ""}
+                onChange={(e) => {
+                  const next = new URLSearchParams(searchParams);
+                  if (e.target.value) {
+                    next.set("search", e.target.value);
+                  } else {
+                    next.delete("search");
+                  }
+                  setSearchParams(next);
+                }}
+                placeholder="Search city, area, or property..."
+                className="w-full pl-11 pr-4 py-[11px] rounded-full bg-[#f5f2eb] text-[#191815] text-xs font-medium placeholder-[#8c8478] focus:outline-none focus:ring-2 focus:ring-[#191815] shadow-sm transition"
+              />
+            </div>
           </div>
         </div>
       </section>
 
       {/* Full-Width Listings Grid */}
-      <section className="w-full px-6 md:px-12 py-10">
+      <section className="w-full px-6 md:px-12 py-10 pb-28">
         {filteredListings.length === 0 ? (
           <div className="w-full rounded-3xl bg-white/80 border border-[#191815]/10 p-10 text-center space-y-4">
             <p className="text-lg font-bold text-[#191815]">
@@ -388,6 +502,25 @@ export default function ListingsPage() {
                           <span>{genderLabel}</span>
                         </span>
                       )}
+
+                      {/* Bottom-Right: Heart Icon */}
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault(); 
+                          e.stopPropagation();
+                          toggleSaveProperty(item.id);
+                        }}
+                        className="absolute bottom-3 right-3 z-10 p-2.5 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110"
+                        aria-label="Save Property"
+                      >
+                        <Heart
+                          className={`w-5 h-5 ${
+                            savedProperties?.includes(item.id)
+                              ? "fill-rose-500 text-rose-500" 
+                              : "text-slate-600"             
+                          }`}
+                        />
+                      </button>
                     </div>
 
                     <div className="p-5 space-y-2">
@@ -406,7 +539,7 @@ export default function ListingsPage() {
                     </div>
                   </div>
 
-                  <div className="px-5 py-4 border-t border-[#191815]/10 flex items-center justify-between bg-[#faf8f4]">
+                  <div className="px-5 py-4 border-t border-[#191815]/10 flex flex-wrap items-center justify-between gap-3 bg-[#faf8f4]">
                     <div>
                       <span className="text-sm font-bold text-[#191815]">
                         ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
@@ -416,11 +549,33 @@ export default function ListingsPage() {
                       </span>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#191815]">
-                      <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
-                      <span>{catLabel}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {/* Compare Checkbox */}
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          toggleCompare(item.id);
+                        }}
+                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                          compareList.includes(item.id)
+                            ? "bg-[#191815] text-[#f5f2eb]"
+                            : "bg-white border border-[#191815]/20 text-[#191815] hover:bg-[#f4f1ea]"
+                        }`}
+                      >
+                        <div className={`w-3.5 h-3.5 rounded-sm flex items-center justify-center border ${
+                          compareList.includes(item.id) ? "border-[#f5f2eb]" : "border-[#191815]/40"
+                        }`}>
+                          {compareList.includes(item.id) && <Check className="w-3 h-3" />}
+                        </div>
+                        Compare
+                      </button>
+
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#191815]">
+                        <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
+                        <span>{catLabel}</span>
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );
@@ -428,6 +583,139 @@ export default function ListingsPage() {
           </div>
         )}
       </section>
+
+      {/* Floating Compare Bar (Slim & Non-Blocking) */}
+      {compareList.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-2xl">
+          <div className="bg-[#191815] text-[#f5f2eb] rounded-full shadow-2xl p-2 pr-3 flex items-center justify-between gap-3 border border-white/10">
+            <div className="flex items-center gap-2 overflow-x-auto pl-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8c8478] shrink-0">
+                Compare ({compareList.length}/3)
+              </span>
+              {compareList.map((id) => {
+                const item = verifiedProperties.find((p) => p.id === id);
+                if (!item) return null;
+                return (
+                  <div key={id} className="relative shrink-0 mr-1.5 mt-1">
+                    <img
+                      src={item.image || FALLBACK_IMAGE}
+                      alt={item.title}
+                      className="w-9 h-9 rounded-full object-cover border-2 border-[#191815]"
+                    />
+                    <button
+                      onClick={() => toggleCompare(id)}
+                      className="absolute -top-1.5 -right-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-1 shadow-md border-2 border-[#191815] transition hover:scale-110 flex items-center justify-center"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            
+            <button
+              onClick={() => setShowCompareModal(true)}
+              className="px-4 py-1.5 rounded-full bg-[#f5f2eb] hover:bg-white text-[#191815] text-[11px] font-bold transition whitespace-nowrap"
+            >
+              Compare Now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Compare Modal */}
+      {showCompareModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+            
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#191815]/10 bg-[#f4f1ea]">
+              <h2 className="text-xl font-bold text-[#191815]">Compare Properties</h2>
+              <button
+                onClick={() => setShowCompareModal(false)}
+                className="p-2 rounded-full hover:bg-[#191815]/10 transition"
+              >
+                <X className="w-5 h-5 text-[#191815]" />
+              </button>
+            </div>
+
+            {/* Modal Body: Comparison Table */}
+            <div className="overflow-auto p-6">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr>
+                    <th className="p-4 border-b border-[#191815]/10 w-32 text-xs font-bold uppercase text-[#6e675d]">
+                      Feature
+                    </th>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      if (!item) return null;
+                      return (
+                        <th key={id} className="p-4 border-b border-[#191815]/10 align-top min-w-[200px]">
+                          <img
+                            src={item.image || FALLBACK_IMAGE}
+                            alt={item.title}
+                            className="w-full h-32 object-cover rounded-xl mb-3"
+                          />
+                          <div className="text-sm font-bold text-[#191815] line-clamp-2">
+                            {item.title}
+                          </div>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="text-sm text-[#191815]">
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Price</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 font-bold text-emerald-700">
+                          ₹{Number(item?.price || item?.rent || 0).toLocaleString("en-IN")}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Location</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 text-xs">
+                          {item?.location || item?.city || "N/A"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Category</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 text-xs">
+                          {normalizeCategory(item || {})}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  <tr>
+                    <td className="p-4 border-b border-[#191815]/5 font-bold text-xs text-[#6e675d]">Gender</td>
+                    {compareList.map((id) => {
+                      const item = verifiedProperties.find((p) => p.id === id);
+                      return (
+                        <td key={id} className="p-4 border-b border-[#191815]/5 text-xs">
+                          {normalizeGender(item || {}) || "N/A"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
