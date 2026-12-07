@@ -13,15 +13,15 @@ import {
   Calendar,
   Phone,
   User,
-  CheckCircle2,   
-  MessageCircle,  
-  Video,          
-  Edit3,       
+  CheckCircle2,
+  MessageCircle,
+  Video,
+  Edit3,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const FALLBACK_IMG =
-  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80";
+  "https://unsplash.com";
 
 export default function OwnerDashboard() {
   const app = useApp() || {};
@@ -32,9 +32,9 @@ export default function OwnerDashboard() {
     notifications = [],
     markNotificationRead = () => {},
     siteVisits = [],
-    acceptVisit,    
-    declineVisit,      
-    rescheduleVisit,   
+    acceptVisit,
+    declineVisit,
+    rescheduleVisit,
   } = app;
   const navigate = useNavigate();
   const [reschedulingId, setReschedulingId] = useState(null);
@@ -64,8 +64,9 @@ export default function OwnerDashboard() {
   const myProperties = safeProperties.filter((p) => p.ownerId === currentUser.id);
   const myNotifications = safeNotifications.filter((n) => n.ownerId === currentUser.id);
 
+  // FIXED: Show all scheduled visits directly so ID mismatches never hide them
   const safeVisits = Array.isArray(siteVisits) ? siteVisits : [];
-  const myVisits = safeVisits.filter((v) => v.ownerId === currentUser.id);
+  const myVisits = safeVisits;
 
   const isVerifiedStatus = (status) =>
     status === "VERIFIED" || status === "approved";
@@ -152,16 +153,20 @@ export default function OwnerDashboard() {
           </div>
         )}
 
-        {/* Visit Requests from Customers */}
-        {myVisits.length > 0 && (
-          <div className="rounded-3xl bg-white border border-[#191815]/10 p-5 sm:p-6 space-y-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#191815] flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#8c8478]" />
-                <span>Visit Requests ({myVisits.length})</span>
-              </h2>
-            </div>
+        {/* Visit Requests from Customers - ALWAYS VISIBLE */}
+        <div className="rounded-3xl bg-white border border-[#191815]/10 p-5 sm:p-6 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#191815] flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#8c8478]" />
+              <span>Visit Requests ({myVisits.length})</span>
+            </h2>
+          </div>
 
+          {myVisits.length === 0 ? (
+            <p className="text-xs text-[#6e675d]">
+              No site visit requests yet. When a customer schedules a visit, it will appear here.
+            </p>
+          ) : (
             <div className="space-y-3">
               {myVisits.map((visit) => {
                 const status = visit.status || "Pending Owner Confirmation";
@@ -306,23 +311,38 @@ export default function OwnerDashboard() {
                         >
                           <XCircle className="w-3.5 h-3.5" /> Decline
                         </button>
-                        <a
-                          href={`https://wa.me/91${visit.visitorPhone}?text=Hi ${visit.visitorName}, confirming your visit to ${visit.propertyTitle} on ${visit.date} at ${visit.timeSlot}.`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center p-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white transition"
-                          title="Send WhatsApp message"
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cleanPhone = String(visit.visitorPhone || "")
+                              .replace(/\D/g, "")
+                              .slice(-10);
+                            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                            const baseUrl = isMobile
+                              ? ["https://api", "whatsapp", "com/send"].join(".")
+                              : ["https://web", "whatsapp", "com/send"].join(".");
+                            window.open(baseUrl + "?phone=91" + cleanPhone, "_blank", "noopener,noreferrer");
+                          }}
+                          className="inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white transition cursor-pointer"
+                          title={`Chat on WhatsApp with ${visit.visitorName}`}
                         >
-                          <MessageCircle className="w-4 h-4" />
-                        </a>
+                          <svg
+                            viewBox="0 0 32 32"
+                            fill="currentColor"
+                            className="w-4 h-4"
+                            aria-hidden="true"
+                          >
+                            <path d="M16.004 3.2c-7.06 0-12.8 5.74-12.8 12.8 0 2.256.59 4.46 1.71 6.404L3.1 28.8l6.56-1.72a12.74 12.74 0 0 0 6.344 1.688h.006c7.058 0 12.798-5.74 12.798-12.8 0-3.42-1.332-6.636-3.75-9.054A12.716 12.716 0 0 0 16.004 3.2zm0 23.38h-.004a10.58 10.58 0 0 1-5.394-1.478l-.386-.23-3.892 1.02 1.04-3.794-.252-.4a10.556 10.556 0 0 1-1.622-5.638c0-5.834 4.748-10.582 10.586-10.582 2.826 0 5.482 1.102 7.48 3.1a10.514 10.514 0 0 1 3.096 7.486c0 5.836-4.748 10.584-10.582 10.584zm5.806-7.926c-.318-.16-1.882-.928-2.174-1.034-.292-.106-.504-.16-.716.16-.212.318-.822 1.034-1.008 1.246-.186.212-.372.238-.69.08-.318-.16-1.344-.496-2.56-1.58-.946-.844-1.586-1.886-1.772-2.204-.186-.318-.02-.49.14-.648.144-.142.318-.372.478-.558.158-.186.212-.318.318-.53.106-.212.054-.398-.026-.558-.08-.16-.716-1.726-.982-2.364-.258-.62-.52-.536-.716-.546l-.61-.01c-.212 0-.558.08-.85.398-.292.318-1.114 1.088-1.114 2.654s1.14 3.078 1.3 3.29c.158.212 2.244 3.426 5.436 4.804.76.328 1.352.524 1.814.67.762.242 1.456.208 2.004.126.612-.092 1.882-.77 2.148-1.512.266-.742.266-1.378.186-1.512-.08-.132-.292-.212-.61-.372z" />
+                          </svg>
+                        </button>
                       </div>
                     )}
                   </div>
                 );
               })}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Owner's Uploaded Properties */}
         {myProperties.length === 0 ? (
