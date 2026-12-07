@@ -384,14 +384,62 @@ export function AppProvider({ children }) {
     });
   };
 
-    const scheduleVisit = (visitData) => {
+    /*const scheduleVisit = (visitData) => {
     const newVisit = {
       id: `visit-${Date.now()}`,
       status: "Pending Owner Confirmation",
+      ownerId: visitData.ownerId || "owner-1",
       ...visitData,
     };
     setSiteVisits((prev) => [newVisit, ...prev]);
     return newVisit;
+  };*/
+
+    const scheduleVisit = (visitData) => {
+    const newVisit = {
+      id: `visit-${Date.now()}`,
+      status: "Pending Owner Confirmation",
+      ownerId: visitData.ownerId || "owner-1",
+      ownerName: visitData.ownerName || "Verified Owner",
+      propertyId: visitData.propertyId || "",
+      propertyTitle: visitData.propertyTitle || "Property",
+      visitType: visitData.visitType || "In-Person",
+      date: visitData.date || "",
+      timeSlot: visitData.timeSlot || "",
+      visitorName: visitData.visitorName || "Guest",
+      visitorPhone: visitData.visitorPhone || "",
+      createdAt: new Date().toISOString(),
+    };
+    setSiteVisits((prev) => [newVisit, ...prev]);
+    return newVisit;
+  };
+
+    const updateVisitStatus = (visitId, status) => {
+    setSiteVisits((prev) =>
+      prev.map((v) =>
+        v.id === visitId ? { ...v, status, updatedAt: new Date().toISOString() } : v
+      )
+    );
+  };
+
+  const acceptVisit = (visitId) => updateVisitStatus(visitId, "Confirmed");
+
+  const declineVisit = (visitId) => updateVisitStatus(visitId, "Declined");
+
+  const rescheduleVisit = (visitId, newDate, newTimeSlot) => {
+    setSiteVisits((prev) =>
+      prev.map((v) =>
+        v.id === visitId
+          ? {
+              ...v,
+              status: "Rescheduled",
+              suggestedDate: newDate,
+              suggestedTime: newTimeSlot,
+              updatedAt: new Date().toISOString(),
+            }
+          : v
+      )
+    );
   };
 
   return (
@@ -410,12 +458,15 @@ export function AppProvider({ children }) {
         isUploadEnabled,
         setIsUploadEnabled,
         toggleUploadEnabled,
-        savedProperties,       // <-- ADD THIS
+        savedProperties,       
         toggleSaveProperty,
         compareList,
         toggleCompare,
         siteVisits,
         scheduleVisit,
+        acceptVisit,       
+        declineVisit,      
+        rescheduleVisit,
       }}
     >
       {children}

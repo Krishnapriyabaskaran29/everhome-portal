@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   PlusCircle,
@@ -9,6 +10,13 @@ import {
   MapPin,
   FileText,
   Lock,
+  Calendar,
+  Phone,
+  User,
+  CheckCircle2,   
+  MessageCircle,  
+  Video,          
+  Edit3,       
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -23,8 +31,15 @@ export default function OwnerDashboard() {
     properties = [],
     notifications = [],
     markNotificationRead = () => {},
+    siteVisits = [],
+    acceptVisit,    
+    declineVisit,      
+    rescheduleVisit,   
   } = app;
   const navigate = useNavigate();
+  const [reschedulingId, setReschedulingId] = useState(null);
+  const [newDate, setNewDate] = useState("");
+  const [newTime, setNewTime] = useState("Morning (10 AM - 12 PM)");
 
   if (!currentUser || currentUser.role !== "owner") {
     return (
@@ -48,6 +63,9 @@ export default function OwnerDashboard() {
 
   const myProperties = safeProperties.filter((p) => p.ownerId === currentUser.id);
   const myNotifications = safeNotifications.filter((n) => n.ownerId === currentUser.id);
+
+  const safeVisits = Array.isArray(siteVisits) ? siteVisits : [];
+  const myVisits = safeVisits.filter((v) => v.ownerId === currentUser.id);
 
   const isVerifiedStatus = (status) =>
     status === "VERIFIED" || status === "approved";
@@ -130,6 +148,178 @@ export default function OwnerDashboard() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Visit Requests from Customers */}
+        {myVisits.length > 0 && (
+          <div className="rounded-3xl bg-white border border-[#191815]/10 p-5 sm:p-6 space-y-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#191815] flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[#8c8478]" />
+                <span>Visit Requests ({myVisits.length})</span>
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {myVisits.map((visit) => {
+                const status = visit.status || "Pending Owner Confirmation";
+                const isConfirmed = status === "Confirmed";
+                const isDeclined = status === "Declined";
+                const isRescheduled = status === "Rescheduled";
+
+                return (
+                  <div
+                    key={visit.id}
+                    className="bg-[#faf8f4] border border-[#191815]/10 rounded-2xl p-4 space-y-3"
+                  >
+                    {/* Top Row: Property + Status Badge */}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-[#191815]">
+                          {visit.propertyTitle}
+                        </div>
+                        <div className="text-[11px] text-[#6e675d] mt-0.5 flex items-center gap-1.5">
+                          {visit.visitType === "Video Call" ? (
+                            <Video className="w-3 h-3" />
+                          ) : (
+                            <User className="w-3 h-3" />
+                          )}
+                          {visit.visitType}
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                          isConfirmed
+                            ? "bg-emerald-100 text-emerald-800"
+                            : isDeclined
+                            ? "bg-rose-100 text-rose-800"
+                            : isRescheduled
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {status}
+                      </span>
+                    </div>
+
+                    {/* Date & Time */}
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-white p-3 rounded-xl border border-[#191815]/5">
+                      <div>
+                        <div className="text-[10px] text-[#6e675d] uppercase font-semibold">Date</div>
+                        <div className="font-bold text-[#191815]">
+                          {isRescheduled ? visit.suggestedDate : visit.date}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-[#6e675d] uppercase font-semibold">Time</div>
+                        <div className="font-bold text-[#191815]">
+                          {isRescheduled ? visit.suggestedTime : visit.timeSlot}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Customer Info */}
+                    <div className="space-y-1.5 text-xs text-[#191815]">
+                      <div className="flex items-center gap-2">
+                        <User className="w-3.5 h-3.5 text-[#8c8478]" />
+                        <span className="font-medium">{visit.visitorName}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-[#8c8478]" />
+                        <a
+                          href={`tel:${visit.visitorPhone}`}
+                          className="font-bold text-emerald-700 hover:underline"
+                        >
+                          {visit.visitorPhone}
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Reschedule Input */}
+                    {reschedulingId === visit.id && (
+                      <div className="bg-white border border-blue-200 rounded-xl p-3 space-y-2">
+                        <div className="text-[11px] font-bold text-blue-900">
+                          Suggest a new time:
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="date"
+                            value={newDate}
+                            onChange={(e) => setNewDate(e.target.value)}
+                            className="px-2 py-1.5 rounded-lg border border-[#191815]/20 text-xs"
+                          />
+                          <select
+                            value={newTime}
+                            onChange={(e) => setNewTime(e.target.value)}
+                            className="px-2 py-1.5 rounded-lg border border-[#191815]/20 text-xs"
+                          >
+                            <option>Morning (10 AM - 12 PM)</option>
+                            <option>Afternoon (2 PM - 4 PM)</option>
+                            <option>Evening (5 PM - 7 PM)</option>
+                          </select>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => {
+                              rescheduleVisit(visit.id, newDate, newTime);
+                              setReschedulingId(null);
+                              setNewDate("");
+                            }}
+                            className="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold"
+                          >
+                            Send Reschedule
+                          </button>
+                          <button
+                            onClick={() => setReschedulingId(null)}
+                            className="px-3 py-1.5 rounded-lg bg-[#f4f1ea] text-[11px] font-bold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    {!isConfirmed && !isDeclined && !isRescheduled && reschedulingId !== visit.id && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button
+                          onClick={() => acceptVisit(visit.id)}
+                          className="flex-1 min-w-[80px] inline-flex items-center justify-center gap-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Accept
+                        </button>
+                        <button
+                          onClick={() => {
+                            setReschedulingId(visit.id);
+                            setNewDate(visit.date);
+                            setNewTime(visit.timeSlot);
+                          }}
+                          className="flex-1 min-w-[80px] inline-flex items-center justify-center gap-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" /> Reschedule
+                        </button>
+                        <button
+                          onClick={() => declineVisit(visit.id)}
+                          className="flex-1 min-w-[80px] inline-flex items-center justify-center gap-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition"
+                        >
+                          <XCircle className="w-3.5 h-3.5" /> Decline
+                        </button>
+                        <a
+                          href={`https://wa.me/91${visit.visitorPhone}?text=Hi ${visit.visitorName}, confirming your visit to ${visit.propertyTitle} on ${visit.date} at ${visit.timeSlot}.`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center p-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white transition"
+                          title="Send WhatsApp message"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
