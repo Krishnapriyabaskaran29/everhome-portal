@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Users,
   CheckCircle2,
+  Heart,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -18,6 +19,7 @@ export default function PropertyDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const app = useApp() || {};
+  const { savedProperties = [], toggleSaveProperty } = app;
   const list = Array.isArray(app.properties) ? app.properties : [];
   const currentUser = app.currentUser || null;
 
@@ -106,10 +108,26 @@ export default function PropertyDetailPage() {
                   </span>
                 )}
               </div>
-
+              
+              <div className="flex items-start justify-between gap-4">
               <h1 className="text-2xl sm:text-3xl font-bold text-[#191815]">
                 {property.title}
               </h1>
+               {/* Heart Icon */}
+                <button
+                  onClick={() => toggleSaveProperty(property.id)}
+                  className="p-2.5 rounded-full bg-[#f4f1ea] hover:bg-[#e6e0d4] transition shrink-0 mt-1 shadow-sm"
+                  aria-label="Save Property"
+                >
+                  <Heart
+                    className={`w-6 h-6 transition-colors ${
+                      savedProperties.includes(property.id)
+                        ? "fill-rose-500 text-rose-500"
+                        : "text-[#6e675d]"
+                    }`}
+                  />
+                </button>
+              </div>
 
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-[#524e46] font-medium">
                 <MapPin className="w-4 h-4 text-[#8c8478]" />

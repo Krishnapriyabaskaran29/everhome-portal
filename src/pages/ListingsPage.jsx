@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ShieldCheck,
@@ -168,6 +168,36 @@ export default function ListingsPage() {
   const activeGender = searchParams.get("gender") || "";
   const searchQuery = (searchParams.get("search") || "").trim().toLowerCase();
 
+  // --- PRICE SLIDER STATE ---
+  const [priceRange, setPriceRange] = useState([
+    Number(searchParams.get("minPrice")) || 1000,
+    Number(searchParams.get("maxPrice")) || 25000,
+  ]);
+
+  const handleMinPriceChange = (e) => {
+    const value = Math.min(Number(e.target.value), priceRange[1] - 500);
+    setPriceRange([value, priceRange[1]]);
+    updatePriceParams(value, priceRange[1]);
+  };
+
+  const handleMaxPriceChange = (e) => {
+    const value = Math.max(Number(e.target.value), priceRange[0] + 500);
+    setPriceRange([priceRange[0], value]);
+    updatePriceParams(priceRange[0], value);
+  };
+
+  const updatePriceParams = (min, max) => {
+    const next = new URLSearchParams(searchParams);
+    if (min > 1000) next.set("minPrice", min);
+    else next.delete("minPrice");
+
+    if (max < 25000) next.set("maxPrice", max);
+    else next.delete("maxPrice");
+    
+    setSearchParams(next);
+  };
+  // --------------------------
+
   // Combine any Admin-approved listings from AppContext with sample verified stays
   const verifiedProperties = useMemo(() => {
     const contextApproved = (properties || []).filter(
@@ -216,10 +246,14 @@ export default function ListingsPage() {
           return false;
         }
       }
-
+      // Filter by Price
+      const itemPrice = Number(item.price || item.rent || 0);
+      if (itemPrice < priceRange[0] || itemPrice > priceRange[1]) {
+        return false;
+      }
       return true;
     });
-  }, [verifiedProperties, activeCategory, activeGender, searchQuery]);
+  }, [verifiedProperties, activeCategory, activeGender, searchQuery, priceRange]);
 
   const handleSelectCategory = (cat) => {
     const next = new URLSearchParams(searchParams);
@@ -286,7 +320,7 @@ export default function ListingsPage() {
           </div>
 
           {/* Clean Category Switcher Bar (No Sidebar) */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-2">
             
             {/* LEFT: Category Pills & Gender Toggle */}
             <div className="flex flex-wrap items-center gap-3">
@@ -333,6 +367,52 @@ export default function ListingsPage() {
                   })}
                 </div>
               )}
+            </div>
+
+            {/* MIDDLE: Price Range Slider */}
+            <div className="w-full lg:w-auto lg:max-w-md flex flex-col gap-1 bg-[#191815]/20 p-2.5 rounded-2xl">
+              <div className="flex items-center justify-between text-xs font-medium text-[#f5f2eb]">
+                <span>Price Range</span>
+                <span className="font-bold text-[#191815] bg-[#f5f2eb] px-2 py-0.5 rounded-md">
+                  ₹{priceRange[0].toLocaleString("en-IN")} - ₹{priceRange[1].toLocaleString("en-IN")}
+                </span>
+              </div>
+              
+              <div className="relative flex items-center h-6">
+                {/* Background Track */}
+                <div className="absolute w-full h-1.5 bg-[#191815]/40 rounded-full" />
+                
+                {/* Active Highlight Track */}
+                <div
+                  className="absolute h-1.5 bg-[#f5f2eb] rounded-full"
+                  style={{
+                    left: `${((priceRange[0] - 1000) / (25000 - 1000)) * 100}%`,
+                    right: `${100 - ((priceRange[1] - 1000) / (25000 - 1000)) * 100}%`,
+                  }}
+                />
+
+                {/* Min Slider */}
+                <input
+                  type="range"
+                  min="1000"
+                  max="25000"
+                  step="500"
+                  value={priceRange[0]}
+                  onChange={handleMinPriceChange}
+                  className="absolute w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#f5f2eb] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#191815] [&::-webkit-slider-thumb]:cursor-pointer z-20"
+                />
+
+                {/* Max Slider */}
+                <input
+                  type="range"
+                  min="1000"
+                  max="25000"
+                  step="500"
+                  value={priceRange[1]}
+                  onChange={handleMaxPriceChange}
+                  className="absolute w-full appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#f5f2eb] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#191815] [&::-webkit-slider-thumb]:cursor-pointer z-20"
+                />
+              </div>
             </div>
 
             {/* RIGHT: Search Bar */}
