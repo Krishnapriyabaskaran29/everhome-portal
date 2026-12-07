@@ -222,6 +222,15 @@ export function AppProvider({ children }) {
 
   const [compareList, setCompareList] = useState([]);
 
+  const [siteVisits, setSiteVisits] = useState(() => {
+    try {
+      const saved = localStorage.getItem("everhome_visits_v1");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   useEffect(() => {
     try {
       if (currentUser) {
@@ -266,6 +275,12 @@ export function AppProvider({ children }) {
       // ignore storage errors
     }
   }, [savedProperties]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("everhome_visits_v1", JSON.stringify(siteVisits));
+    } catch {}
+  }, [siteVisits]);
 
   const loginUser = (userObj) => {
     setCurrentUser(userObj);
@@ -369,6 +384,16 @@ export function AppProvider({ children }) {
     });
   };
 
+    const scheduleVisit = (visitData) => {
+    const newVisit = {
+      id: `visit-${Date.now()}`,
+      status: "Pending Owner Confirmation",
+      ...visitData,
+    };
+    setSiteVisits((prev) => [newVisit, ...prev]);
+    return newVisit;
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -389,6 +414,8 @@ export function AppProvider({ children }) {
         toggleSaveProperty,
         compareList,
         toggleCompare,
+        siteVisits,
+        scheduleVisit,
       }}
     >
       {children}
