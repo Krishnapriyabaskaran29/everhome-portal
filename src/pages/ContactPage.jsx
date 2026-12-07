@@ -1,5 +1,5 @@
 import { useState } from "react";
-import {Link} from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Phone,
   Mail,
@@ -8,50 +8,105 @@ import {
   CheckCircle2,
   HelpCircle,
   ArrowUpRight,
+  Home,
+  Search,
 } from "lucide-react";
 
 export default function ContactPage() {
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
+  const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedData, setSubmittedData] = useState(null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    setFullName("");
-    setEmail("");
-    setSubject("");
-    setMessage("");
+    setSubmittedData({
+      name: fullName.trim(),
+      phone: phone.trim(),
+      message: message.trim(),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  if (submittedData) {
+    return (
+      <div className="w-full min-h-screen bg-[#f4f1ea] text-[#191815] flex items-center justify-center px-6 py-24">
+        <div className="max-w-lg w-full rounded-3xl bg-white border border-[#191815]/10 p-8 sm:p-10 text-center shadow-sm space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-[#6e675d]">
+              Request Received
+            </p>
+            <h1
+              className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#191815]"
+              style={{ fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif" }}
+            >
+              Thank you! We will contact you soon.
+            </h1>
+            <p className="text-xs sm:text-sm text-[#524e46] leading-relaxed">
+              Hi <strong className="text-[#191815]">{submittedData.name}</strong>, our EverHome
+              team has noted your requirement and will reach out to{" "}
+              <strong className="text-[#191815]">{submittedData.phone}</strong> shortly.
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-[#faf8f4] border border-[#191815]/10 p-4 text-left space-y-1.5 text-xs">
+            <div className="text-[11px] uppercase tracking-wider font-semibold text-[#6e675d]">
+              Your Requirement Summary
+            </div>
+            <p className="text-[#191815] leading-relaxed">{submittedData.message}</p>
+          </div>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-semibold transition"
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>Back to Home</span>
+            </Link>
+            <Link
+              to="/listings"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#f4f1ea] hover:bg-[#e8e2d5] text-[#191815] text-xs font-semibold transition"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Browse Listings</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full min-h-screen bg-[#f4f1ea] text-[#191815]">
-      {/* Warm Stone Editorial Header Banner */}
-      <section className="w-full bg-[#8c8478] text-[#f5f2eb] px-6 md:px-12 pt-24 pb-12 md:pt-28 md:pb-16 rounded-b-[40px] md:rounded-b-[56px]">
-        <div className="max-w-6xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#191815]/25 border border-[#f5f2eb]/35 text-[11px] font-medium tracking-wide text-[#f5f2eb]">
+      {/* Compact Warm Stone Editorial Header Banner */}
+      <section className="w-full bg-[#8c8478] text-[#f5f2eb] px-6 md:px-12 pt-24 pb-10 rounded-b-[32px] md:rounded-b-[44px]">
+        <div className="max-w-6xl mx-auto text-center space-y-3">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#191815]/25 border border-[#f5f2eb]/35 text-[11px] font-medium tracking-wide text-[#f5f2eb]">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
             <span>We&apos;re Here to Help</span>
           </div>
 
           <h1
-            className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#191815]"
+            className="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-[#191815]"
             style={{ fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif" }}
           >
             Contact EverHome
           </h1>
 
           <p className="text-xs sm:text-sm text-[#f5f2eb]/90 max-w-2xl mx-auto leading-relaxed">
-            Questions about a listing, a verification, or the portal? Reach out and our team will
-            get back to you shortly.
+            Tell us what kind of home, hostel, or bachelor stay you need and share your available
+            phone number—our team will call you back.
           </p>
         </div>
       </section>
 
       {/* Main Content */}
-      <section className="w-full px-6 md:px-12 py-10 md:py-14">
+      <section className="w-full px-6 md:px-12 py-10 md:py-12">
         <div className="max-w-6xl mx-auto space-y-6">
           {/* Top 3 Contact Info Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -97,26 +152,20 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* Bottom Grid: Send Us a Message + Quick Answers */}
+          {/* Bottom Grid: Tell Us Your Need + Quick Answers */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Message Form (7 cols) */}
+            {/* Simplified Need Form (7 cols) */}
             <div className="lg:col-span-7 rounded-3xl bg-white border border-[#191815]/10 p-6 sm:p-8 shadow-sm space-y-5">
               <div>
                 <div className="inline-flex items-center gap-2 text-base font-bold text-[#191815]">
                   <Send className="w-4 h-4 text-[#8c8478]" />
-                  <span>Send Us a Message</span>
+                  <span>Tell Us Your Requirement</span>
                 </div>
                 <p className="text-xs text-[#524e46] mt-1">
-                  Fill in the details below and our support team will respond within 24 hours.
+                  Enter your name, an available phone number so we can contact you, and what stay
+                  you&apos;re looking for.
                 </p>
               </div>
-
-              {submitted && (
-                <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-900 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>Thank you! Your message has been sent to the EverHome support team.</span>
-                </div>
-              )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -130,58 +179,48 @@ export default function ContactPage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Enter your name"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs text-[#191815] focus:outline-none focus:border-[#191815]"
+                      style={{ color: "#191815", backgroundColor: "#faf8f4" }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#191815]/20 text-xs focus:outline-none focus:border-[#191815]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-[#191815] mb-1.5">
-                      Email Address
+                      Available Phone Number
                     </label>
                     <input
-                      type="email"
+                      type="tel"
                       required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs text-[#191815] focus:outline-none focus:border-[#191815]"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="e.g. 98401 23456 (so we can contact you)"
+                      style={{ color: "#191815", backgroundColor: "#faf8f4" }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#191815]/20 text-xs focus:outline-none focus:border-[#191815]"
                     />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#191815] mb-1.5">
-                    Subject
-                  </label>
-                  <input
-                    type="text"
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    placeholder="e.g. Patta verification or hostel inquiry"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs text-[#191815] focus:outline-none focus:border-[#191815]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#191815] mb-1.5">
-                    Message
+                    Your Need / Message
                   </label>
                   <textarea
                     rows={4}
                     required
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Write your question or feedback..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs text-[#191815] focus:outline-none focus:border-[#191815]"
+                    placeholder="Tell us about your need (e.g. 2 BHK rental house in Velachery, budget ₹15,000, moving next month)..."
+                    style={{ color: "#191815", backgroundColor: "#faf8f4" }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#191815]/20 text-xs focus:outline-none focus:border-[#191815]"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-semibold transition"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-semibold transition cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Message</span>
+                  <span>Submit Request</span>
                 </button>
               </form>
             </div>

@@ -15,6 +15,9 @@ import {
   Video,
   UserCheck,
   X,
+  FileText,
+  Sparkles,
+  XCircle,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -25,15 +28,22 @@ export default function PropertyDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const app = useApp() || {};
-  const { savedProperties = [], toggleSaveProperty, scheduleVisit } = app;
+  const {
+    savedProperties = [],
+    toggleSaveProperty,
+    scheduleVisit,
+    approveProperty,
+    rejectProperty,
+  } = app;
   const list = Array.isArray(app.properties) ? app.properties : [];
   const currentUser = app.currentUser || null;
+  const isAdmin = currentUser?.role === "admin";
 
   const property = list.find((p) => String(p?.id) === String(id));
   const isApproved = Boolean(
     property && (property.status === "approved" || property.verified === true)
   );
-  const canView = isApproved || currentUser?.role === "admin";
+  const canView = isApproved || isAdmin;
 
   // --- SITE VISIT STATE ---
   const [showVisitModal, setShowVisitModal] = useState(false);
@@ -79,6 +89,20 @@ export default function PropertyDetailPage() {
 
   const categoryLabel = property.category || property.type || "Rental Home";
   const isMonthlyHome = categoryLabel.toLowerCase().includes("rental");
+  const isHostel = property.category === "Hostels";
+  const isBachelor = property.category === "Bachelor Sharing Rooms";
+  const isHomeOrSale =
+    property.category === "Rental Home" ||
+    property.category === "House for Sale";
+
+  const hostelFacilities = isHostel
+    ? [
+        property.hasWifi ? "Wi-Fi Available" : null,
+        property.hasWater247 ? "24/7 Water Facility" : null,
+        property.hasHeater ? "Water Heater / Geyser" : null,
+        ...(Array.isArray(property.amenities) ? property.amenities : []),
+      ].filter((v, idx, arr) => v && arr.indexOf(v) === idx)
+    : [];
 
   return (
     <div className="w-full min-h-screen bg-[#f4f1ea] text-[#191815] pb-16">
@@ -88,13 +112,13 @@ export default function PropertyDetailPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#191815]/30 hover:bg-[#191815]/50 text-[#f5f2eb] text-xs font-medium transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#191815]/30 hover:bg-[#191815]/50 text-[#f5f2eb] text-xs font-medium transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isApproved ? (
               <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#191815] text-emerald-400 text-xs font-medium">
                 <ShieldCheck className="w-4 h-4" />
@@ -105,6 +129,34 @@ export default function PropertyDetailPage() {
                 <span>Pending Admin Approval</span>
               </span>
             )}
+
+            {isAdmin && typeof approveProperty === "function" && (
+              <button
+                type="button"
+                onClick={() => {
+                  approveProperty(property.id);
+                  navigate("/admin/dashboard");
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Approve</span>
+              </button>
+            )}
+
+            {isAdmin && typeof rejectProperty === "function" && (
+              <button
+                type="button"
+                onClick={() => {
+                  rejectProperty(property.id);
+                  navigate("/admin/dashboard");
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                <span>Reject</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -112,17 +164,17 @@ export default function PropertyDetailPage() {
       {/* Main Property Details */}
       <div className="max-w-6xl mx-auto px-6 md:px-12 pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Image + Description (7 cols) */}
+          {/* Left Image + Specifications + Description (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
             <div className="rounded-3xl overflow-hidden bg-white border border-[#191815]/10 shadow-sm h-72 sm:h-96">
               <img
-                src={property.image || FALLBACK_IMAGE}
+                src={property.image || property.images?.[0] || FALLBACK_IMAGE}
                 alt={property.title}
                 className="w-full h-full object-cover"
               />
             </div>
 
-            <div className="rounded-3xl bg-white border border-[#191815]/10 p-6 sm:p-8 shadow-xs space-y-4">
+            <div className="rounded-3xl bg-white border border-[#191815]/10 p-6 sm:p-8 shadow-xs space-y-5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f4f1ea] text-[#191815] text-xs font-medium">
                   <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
@@ -135,14 +187,15 @@ export default function PropertyDetailPage() {
                   </span>
                 )}
               </div>
-              
+
               <div className="flex items-start justify-between gap-4">
                 <h1 className="text-2xl sm:text-3xl font-bold text-[#191815]">
                   {property.title}
                 </h1>
                 <button
+                  type="button"
                   onClick={() => toggleSaveProperty(property.id)}
-                  className="p-2.5 rounded-full bg-[#f4f1ea] hover:bg-[#e6e0d4] transition shrink-0 mt-1 shadow-sm"
+                  className="p-2.5 rounded-full bg-[#f4f1ea] hover:bg-[#e6e0d4] transition shrink-0 mt-1 shadow-sm cursor-pointer"
                   aria-label="Save Property"
                 >
                   <Heart
@@ -156,9 +209,187 @@ export default function PropertyDetailPage() {
               </div>
 
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-[#524e46] font-medium">
-                <MapPin className="w-4 h-4 text-[#8c8478]" />
+                <MapPin className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <span>{property.location || property.city || "Tamil Nadu"}</span>
               </div>
+
+              {/* Category-Specific Submitted Details */}
+              {isHomeOrSale && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-[#191815]/10">
+                  {property.bhkType && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">Rooms / BHK Type</span>
+                      <strong className="text-sm text-[#191815]">
+                        {property.bhkType}
+                      </strong>
+                    </div>
+                  )}
+                  {property.floorNumber && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">Exact Floor</span>
+                      <strong className="text-sm text-[#191815]">
+                        {property.floorNumber}
+                      </strong>
+                    </div>
+                  )}
+                  {property.furnishing && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">Furnishing Status</span>
+                      <strong className="text-sm text-[#191815]">
+                        {property.furnishing}
+                      </strong>
+                    </div>
+                  )}
+                  {property.parking && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">Parking Availability</span>
+                      <strong className="text-sm text-[#191815]">
+                        {property.parking}
+                      </strong>
+                    </div>
+                  )}
+                  {(property.furnishingDetails ||
+                    (Array.isArray(property.furnishingItems) &&
+                      property.furnishingItems.length > 0)) && (
+                    <div className="sm:col-span-2 rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">
+                        Furnishing Items Included
+                      </span>
+                      <strong className="text-xs sm:text-sm text-[#191815]">
+                        {property.furnishingDetails ||
+                          property.furnishingItems.join(", ")}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {isHostel && (
+                <div className="space-y-3 text-xs pt-2 border-t border-[#191815]/10">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(property.sharingType || property.bhkType) && (
+                      <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                        <span className="text-[#6e675d] block">Room Sharing Type</span>
+                        <strong className="text-sm text-[#191815]">
+                          {property.sharingType || property.bhkType}
+                        </strong>
+                      </div>
+                    )}
+                    {property.foodIncluded && (
+                      <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                        <span className="text-[#6e675d] block">Food / Mess Facility</span>
+                        <strong className="text-sm text-[#191815]">
+                          {property.foodIncluded}
+                        </strong>
+                      </div>
+                    )}
+                    {(property.safetyFeatures || property.curfewTiming) && (
+                      <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                        <span className="text-[#6e675d] block">
+                          {property.gender === "Girls"
+                            ? "Safety & Security"
+                            : "Gate / Curfew Timings"}
+                        </span>
+                        <strong className="text-sm text-[#191815]">
+                          {property.gender === "Girls"
+                            ? property.safetyFeatures || property.curfewTiming
+                            : property.curfewTiming || property.safetyFeatures}
+                        </strong>
+                      </div>
+                    )}
+                    {property.parking && (
+                      <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                        <span className="text-[#6e675d] block">Parking Availability</span>
+                        <strong className="text-sm text-[#191815]">
+                          {property.parking}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+
+                  {hostelFacilities.length > 0 && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10 space-y-2">
+                      <span className="text-[#6e675d] block">
+                        Hostel Facilities Available
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {hostelFacilities.map((fac) => (
+                          <span
+                            key={fac}
+                            className="px-3 py-1 rounded-full bg-white border border-[#191815]/15 text-xs font-semibold text-[#191815]"
+                          >
+                            {fac}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {isBachelor && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-[#191815]/10">
+                  {property.totalCapacity && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">Total Room Capacity</span>
+                      <strong className="text-sm text-[#191815]">
+                        {property.totalCapacity} Members
+                      </strong>
+                    </div>
+                  )}
+                  {(property.occupiedMembers !== undefined ||
+                    property.vacantSpots !== undefined) && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">
+                        Occupancy &amp; Vacancy
+                      </span>
+                      <strong className="text-sm text-emerald-800">
+                        {property.occupiedMembers ?? 0} Occupied •{" "}
+                        {property.vacantSpots ?? 0} Vacant
+                      </strong>
+                    </div>
+                  )}
+                  {property.furnishing && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">Furnishing Status</span>
+                      <strong className="text-sm text-[#191815]">
+                        {property.furnishing}
+                      </strong>
+                    </div>
+                  )}
+                  {property.parking && (
+                    <div className="rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">Parking Availability</span>
+                      <strong className="text-sm text-[#191815]">
+                        {property.parking}
+                      </strong>
+                    </div>
+                  )}
+                  {(property.furnishingDetails ||
+                    (Array.isArray(property.furnishingItems) &&
+                      property.furnishingItems.length > 0)) && (
+                    <div className="sm:col-span-2 rounded-2xl bg-[#faf8f4] p-3.5 border border-[#191815]/10">
+                      <span className="text-[#6e675d] block">
+                        Furnishing Items Included
+                      </span>
+                      <strong className="text-xs sm:text-sm text-[#191815]">
+                        {property.furnishingDetails ||
+                          property.furnishingItems.join(", ")}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {property.nearbyLandmarks && (
+                <div className="rounded-2xl bg-[#f4f1ea] p-4 text-xs space-y-1">
+                  <div className="font-bold text-[#191815] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#8c8478]" />
+                    <span>Nearby Main Landmarks</span>
+                  </div>
+                  <p className="text-[#4a4740]">{property.nearbyLandmarks}</p>
+                </div>
+              )}
 
               <p className="text-xs sm:text-sm text-[#4a4740] leading-relaxed pt-2 border-t border-[#191815]/10">
                 {property.description ||
@@ -178,7 +409,7 @@ export default function PropertyDetailPage() {
             </div>
           </div>
 
-          {/* Right Rent & Owner Contact Card (5 cols) */}
+          {/* Right Rent, Address, Proof & Owner Contact Card (5 cols) */}
           <div className="lg:col-span-5 rounded-3xl bg-white border border-[#191815]/10 p-6 sm:p-8 shadow-sm space-y-6">
             <div className="space-y-1 border-b border-[#191815]/10 pb-5">
               <span className="text-[11px] uppercase tracking-[0.18em] font-medium text-[#6e675d]">
@@ -198,7 +429,7 @@ export default function PropertyDetailPage() {
               </div>
 
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
-                <User className="w-4 h-4 text-[#8c8478]" />
+                <User className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <div>
                   <div className="text-[11px] text-[#6e675d]">Owner Name</div>
                   <div className="font-bold text-[#191815]">
@@ -208,7 +439,7 @@ export default function PropertyDetailPage() {
               </div>
 
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
-                <Phone className="w-4 h-4 text-[#8c8478]" />
+                <Phone className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <div>
                   <div className="text-[11px] text-[#6e675d]">Contact Number</div>
                   <div className="font-bold text-[#191815]">
@@ -216,27 +447,56 @@ export default function PropertyDetailPage() {
                   </div>
                 </div>
               </div>
+
+              {property.address && (
+                <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-start gap-3">
+                  <MapPin className="w-4 h-4 text-[#8c8478] shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-[11px] text-[#6e675d]">Full Address</div>
+                    <div className="font-bold text-[#191815] leading-relaxed">
+                      {property.address}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {(property.docType || property.pattaFileName) && (
+                <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-start gap-3">
+                  <FileText className="w-4 h-4 text-[#8c8478] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-[#6e675d]">
+                      {property.docType || "Verification Document"}
+                    </div>
+                    <div className="font-bold text-[#191815] break-all">
+                      {property.pattaFileName || "Uploaded"}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Visiting Hours Info */}
             {property.visitingHours && (
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
-                <Clock className="w-4 h-4 text-[#8c8478]" />
+                <Clock className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <div>
                   <div className="text-[11px] text-[#6e675d]">Visiting Hours</div>
-                  <div className="font-bold text-[#191815]">{property.visitingHours}</div>
+                  <div className="font-bold text-[#191815] text-xs">
+                    {property.visitingHours}
+                  </div>
                 </div>
               </div>
             )}
 
             {/* Schedule Visit Button */}
             <button
+              type="button"
               onClick={() => {
                 setShowVisitModal(true);
                 setIsSubmitted(false);
                 setSelectedDate(next7Days[0].dateStr);
               }}
-              className="w-full py-3 px-4 rounded-xl bg-[#8c8478] hover:bg-[#7a7266] text-[#f5f2eb] text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm"
+              className="w-full py-3 px-4 rounded-xl bg-[#8c8478] hover:bg-[#7a7266] text-[#f5f2eb] text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
             >
               <Calendar className="w-4 h-4" />
               <span>Schedule a Site Visit</span>
@@ -256,16 +516,18 @@ export default function PropertyDetailPage() {
       {showVisitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl">
-            
             {/* Modal Header */}
             <div className="flex items-center justify-between p-5 border-b border-[#191815]/10 bg-[#f4f1ea] sticky top-0 z-10">
               <div>
-                <h2 className="text-lg font-bold text-[#191815]">Schedule a Site Visit</h2>
+                <h2 className="text-lg font-bold text-[#191815]">
+                  Schedule a Site Visit
+                </h2>
                 <p className="text-xs text-[#6e675d]">{property.title}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowVisitModal(false)}
-                className="p-2 rounded-full hover:bg-[#191815]/10 transition"
+                className="p-2 rounded-full hover:bg-[#191815]/10 transition cursor-pointer"
               >
                 <X className="w-5 h-5 text-[#191815]" />
               </button>
@@ -278,16 +540,20 @@ export default function PropertyDetailPage() {
                   <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
                     <UserCheck className="w-8 h-8 text-emerald-600" />
                   </div>
-                  <h3 className="text-lg font-bold text-[#191815]">Visit Requested!</h3>
+                  <h3 className="text-lg font-bold text-[#191815]">
+                    Visit Requested!
+                  </h3>
                   <p className="text-xs text-[#6e675d] max-w-xs mx-auto">
-                    Your visit request has been sent to the owner. They will confirm your slot shortly via phone or WhatsApp.
+                    Your visit request has been sent to the owner. They will
+                    confirm your slot shortly via phone or WhatsApp.
                   </p>
                   <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
                     Status: Pending Owner Confirmation
                   </span>
                   <button
+                    type="button"
                     onClick={() => setShowVisitModal(false)}
-                    className="block mx-auto mt-4 px-6 py-2.5 rounded-xl bg-[#191815] text-[#f5f2eb] text-xs font-bold"
+                    className="block mx-auto mt-4 px-6 py-2.5 rounded-xl bg-[#191815] text-[#f5f2eb] text-xs font-bold cursor-pointer"
                   >
                     Done
                   </button>
@@ -297,17 +563,23 @@ export default function PropertyDetailPage() {
                   {/* Visit Type Toggle */}
                   <div className="flex bg-[#f4f1ea] p-1 rounded-xl">
                     <button
+                      type="button"
                       onClick={() => setVisitType("In-Person")}
-                      className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
-                        visitType === "In-Person" ? "bg-white shadow-sm text-[#191815]" : "text-[#6e675d]"
+                      className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        visitType === "In-Person"
+                          ? "bg-white shadow-sm text-[#191815]"
+                          : "text-[#6e675d]"
                       }`}
                     >
                       <UserCheck className="w-3.5 h-3.5" /> In-Person
                     </button>
                     <button
+                      type="button"
                       onClick={() => setVisitType("Video Call")}
-                      className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
-                        visitType === "Video Call" ? "bg-white shadow-sm text-[#191815]" : "text-[#6e675d]"
+                      className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        visitType === "Video Call"
+                          ? "bg-white shadow-sm text-[#191815]"
+                          : "text-[#6e675d]"
                       }`}
                     >
                       <Video className="w-3.5 h-3.5" /> Video Call
@@ -323,15 +595,18 @@ export default function PropertyDetailPage() {
                       {next7Days.map((d) => (
                         <button
                           key={d.dateStr}
+                          type="button"
                           onClick={() => setSelectedDate(d.dateStr)}
-                          className={`flex flex-col items-center justify-center min-w-[60px] py-2 rounded-xl border text-xs transition shrink-0 ${
+                          className={`flex flex-col items-center justify-center min-w-[60px] py-2 rounded-xl border text-xs transition shrink-0 cursor-pointer ${
                             selectedDate === d.dateStr
                               ? "bg-[#191815] border-[#191815] text-white"
                               : "bg-white border-[#191815]/20 text-[#191815] hover:border-[#191815]"
                           }`}
                         >
                           <span className="text-[10px] opacity-80">{d.dayName}</span>
-                          <span className="text-base font-bold leading-none my-1">{d.dayNum}</span>
+                          <span className="text-base font-bold leading-none my-1">
+                            {d.dayNum}
+                          </span>
                           <span className="text-[10px] opacity-80">{d.month}</span>
                         </button>
                       ))}
@@ -351,8 +626,9 @@ export default function PropertyDetailPage() {
                       ].map((slot) => (
                         <button
                           key={slot}
+                          type="button"
                           onClick={() => setSelectedSlot(slot)}
-                          className={`px-3 py-2 rounded-xl text-xs font-medium transition ${
+                          className={`px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
                             selectedSlot === slot
                               ? "bg-[#191815] text-white"
                               : "bg-[#f4f1ea] text-[#191815] hover:bg-[#e8e2d5]"
@@ -367,7 +643,9 @@ export default function PropertyDetailPage() {
                   {/* Name & Phone */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-[#191815] mb-1 block">Your Name</label>
+                      <label className="text-xs font-semibold text-[#191815] mb-1 block">
+                        Your Name
+                      </label>
                       <input
                         type="text"
                         value={visitorName}
@@ -377,7 +655,9 @@ export default function PropertyDetailPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-[#191815] mb-1 block">Phone Number</label>
+                      <label className="text-xs font-semibold text-[#191815] mb-1 block">
+                        Phone Number
+                      </label>
                       <input
                         type="tel"
                         value={visitorPhone}
@@ -390,6 +670,7 @@ export default function PropertyDetailPage() {
 
                   {/* Confirm Button */}
                   <button
+                    type="button"
                     onClick={() => {
                       if (!selectedDate || !visitorName || !visitorPhone) {
                         alert("Please fill all fields before confirming.");
@@ -409,7 +690,7 @@ export default function PropertyDetailPage() {
                       });
                       setIsSubmitted(true);
                     }}
-                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
                   >
                     Confirm Visit
                   </button>
