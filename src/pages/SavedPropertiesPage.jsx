@@ -2,11 +2,14 @@ import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { ShieldCheck, MapPin, Heart, Building2, Share2 } from "lucide-react";
 
+// --- SHARE HELPER ---
 async function shareProperty(property) {
   const propertyUrl = `${window.location.origin}/property/${property.id}`;
   const priceText = `₹${Number(property.price || property.rent || 0).toLocaleString("en-IN")}`;
   const catText = property.category + (property.gender ? ` (${property.gender})` : "");
-  const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}\n\n👉 View full details: ${propertyUrl}`;
+
+  // Keep the text clean — no URL in the body. The URL is passed separately so it renders as a clickable blue link.
+  const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}`;
 
   if (navigator.share) {
     try {
@@ -15,10 +18,13 @@ async function shareProperty(property) {
         text: shareText,
         url: propertyUrl,
       });
-    } catch {}
+    } catch (err) {
+      // user cancelled — do nothing
+    }
   } else {
+    // Fallback for browsers that don't support native share
     try {
-      await navigator.clipboard.writeText(shareText);
+      await navigator.clipboard.writeText(`${shareText}\n\n👉 ${propertyUrl}`);
       alert("Property details copied to clipboard! Paste it anywhere to share.");
     } catch {
       alert("Unable to share. Copy the URL manually: " + propertyUrl);
@@ -101,6 +107,7 @@ export default function SavedPropertiesPage() {
                           toggleSaveProperty(item.id);
                         }}
                         className="absolute bottom-3 right-3 z-10 p-2.5 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110"
+                        aria-label="Remove from saved"
                       >
                         <Heart className="w-5 h-5 fill-rose-500 text-rose-500" />
                       </button>
@@ -116,11 +123,11 @@ export default function SavedPropertiesPage() {
                   </Link>
                 </div>
 
-                {/* NEW FOOTER: Price → Type → Share */}
+                {/* FOOTER: Price → Type → Share */}
                 <div className="px-5 py-4 border-t border-[#191815]/10 flex items-center justify-between gap-2 bg-[#faf8f4]">
                   {/* Price */}
                   <div className="shrink-0">
-                    <span className="text-sm font-bold">
+                    <span className="text-sm font-bold text-[#191815]">
                       ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
                     </span>
                   </div>

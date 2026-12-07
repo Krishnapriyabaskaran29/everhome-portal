@@ -168,7 +168,9 @@ async function shareProperty(property, categoryLabel, genderLabel) {
   const propertyUrl = `${window.location.origin}/property/${property.id}`;
   const priceText = `₹${Number(property.price || property.rent || 0).toLocaleString("en-IN")}`;
   const catText = categoryLabel + (genderLabel ? ` (${genderLabel})` : "");
-  const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}\n\n👉 View full details: ${propertyUrl}`;
+
+  // Keep the text clean — no URL in the body
+  const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}`;
 
   if (navigator.share) {
     try {
@@ -181,12 +183,11 @@ async function shareProperty(property, categoryLabel, genderLabel) {
       // user cancelled — do nothing
     }
   } else {
-    // Fallback: copy to clipboard
     try {
-      await navigator.clipboard.writeText(shareText);
+      await navigator.clipboard.writeText(`${shareText}\n\n👉 ${propertyUrl}`);
       alert("Property details copied to clipboard! Paste it anywhere to share.");
     } catch {
-      alert("Unable to share. Please copy the URL manually: " + propertyUrl);
+      alert("Unable to share. Copy the URL manually: " + propertyUrl);
     }
   }
 }
@@ -526,7 +527,6 @@ export default function ListingsPage() {
 
                   {/* NEW FOOTER: Price → Type → Compare → Share */}
                   <div className="px-5 py-4 border-t border-[#191815]/10 flex items-center justify-between gap-2 bg-[#faf8f4]">
-                    {/* Price */}
                     <div className="shrink-0">
                       <span className="text-sm font-bold text-[#191815]">
                         ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
@@ -536,13 +536,11 @@ export default function ListingsPage() {
                       </span>
                     </div>
 
-                    {/* Type */}
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#191815] shrink-0">
                       <Building2 className="w-3.5 h-3.5 text-[#8c8478]" />
                       <span>{catLabel}</span>
                     </span>
 
-                    {/* Compare */}
                     <button
                       onClick={(e) => {
                         e.preventDefault();
@@ -563,7 +561,6 @@ export default function ListingsPage() {
                       <span>Compare</span>
                     </button>
 
-                    {/* Share */}
                     <button
                       onClick={(e) => {
                         e.preventDefault();
