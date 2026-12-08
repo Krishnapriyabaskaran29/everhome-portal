@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation} from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import HomePage from "./pages/HomePage";
@@ -13,10 +14,18 @@ import AboutPage from "./pages/AboutUsPage";
 import ContactPage from "./pages/ContactPage";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import SavedPropertiesPage from "./pages/SavedPropertiesPage";
+import Footer from "./components/Footer";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsPage from "./pages/TermsPage";
 import "./App.css";
 
 function RoleRoutes() {
   const { currentUser } = useApp();
+  const Location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  }, [Location.pathname]);
 
   const getRoleHome = () => {
     if (!currentUser) return "/";
@@ -159,10 +168,15 @@ function RoleRoutes() {
             }
           />
 
+          {/* Privacy & Terms — placed at the very end, before Fallback */}
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+
           {/* Fallback */}
           <Route path="*" element={<Navigate to={getRoleHome()} replace />} />
         </Routes>
       </main>
+        {Location.pathname !== "/" && Location.pathname !== "/auth" && <Footer />}
     </div>
   );
 }

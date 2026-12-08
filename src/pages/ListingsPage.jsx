@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ShieldCheck,
@@ -14,6 +14,49 @@ import {
   Share2,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
+
+const TN_AREAS = {
+  Ariyalur: ["Ariyalur Town", "Jayankondam", "Sendurai", "Udayarpalayam", "Andimadam"],
+  Chengalpattu: ["Chengalpattu Town", "Tambaram", "Chromepet", "Pallavaram", "Guduvancheri", "Maraimalai Nagar", "Vandalur", "Mahindra World City"],
+  Chennai: ["Velachery", "Guindy", "Thoraipakkam (OMR)", "Adyar", "Anna Nagar", "T. Nagar", "Mylapore", "Tambaram", "Porur", "Sholinganallur", "Perungudi", "Pallikaranai", "Besant Nagar", "Kodambakkam", "Nungambakkam", "Chromepet", "Seruseri","Egmore","Kilpauk","Tirumangalam","Arumbakkam","Koyembedu","Ashok Nagar"],
+  Coimbatore: ["RS Puram", "Peelamedu", "Gandhipuram", "Saibaba Colony", "Ramanathapuram", "Singanallur", "Vadavalli", "Kuniyamuthur", "Sundarapuram", "Thudiyalur"],
+  Cuddalore: ["Cuddalore Town", "Chidambaram", "Panruti", "Neyveli", "Vriddhachalam", "Bhuvanagiri"],
+  Dharmapuri: ["Dharmapuri Town", "Palacode", "Pennagaram", "Harur", "Pappireddipatti"],
+  Dindigul: ["Dindigul Town", "Palani", "Kodaikanal", "Oddanchatram", "Natham", "Nilakottai"],
+  Erode: ["Perundurai Road", "Sampath Nagar", "Veerappanchatram", "Thindal", "Surampatti", "Solar", "Brough Road", "Moolapalayam", "Villarasampatti", "Chithode"],
+  Kallakurichi: ["Kallakurichi Town", "Sankarapuram", "Tirukoilur", "Ulundurpet", "Chinnasalem"],
+  Kanchipuram: ["Kanchipuram Town", "Sriperumbudur", "Oragadam", "Walajabad", "Uthiramerur", "Kundrathur"],
+  Kanyakumari: ["Nagercoil", "Kanyakumari Town", "Marthandam", "Padmanabhapuram", "Colachel", "Kuzhithurai"],
+  Karur: ["Karur Town", "Kulithalai", "Manapparai", "Aravakurichi", "Krishnarayapuram"],
+  Krishnagiri: ["Krishnagiri Town", "Hosur", "Denkanikottai", "Pochampalli", "Uthangarai", "Anchetty"],
+  Madurai: ["Anna Nagar", "KK Nagar", "Villapuram", "Thirunagar", "Kochadai", "Simmakkal", "Tallakulam", "K. Pudur", "Iyer Bungalow", "Vandiyur"],
+  Mayiladuthurai: ["Mayiladuthurai Town", "Sirkazhi", "Kuthalam", "Tharangambadi", "Poompuhar"],
+  Nagapattinam: ["Nagapattinam Town", "Vedaranyam", "Kilvelur", "Thirukkuvalai", "Nagore"],
+  Namakkal: ["Namakkal Town", "Rasipuram", "Tiruchengode", "Komarapalayam", "Paramathi Velur"],
+  Nilgiris: ["Ooty", "Coonoor", "Kotagiri", "Gudalur", "Wellington", "Avalanche"],
+  Perambalur: ["Perambalur Town", "Kunnam", "Veppanthattai", "Alathur"],
+  Pudukkottai: ["Pudukkottai Town", "Aranthangi", "Karaikudi", "Thirumayam", "Gandarvakottai"],
+  Ramanathapuram: ["Ramanathapuram Town", "Rameswaram", "Paramakudi", "Kilakarai", "Mudukulathur"],
+  Ranipet: ["Ranipet Town", "Arakkonam", "Arcot", "Walajapet", "Sholinghur", "Nemili"],
+  Salem: ["Fairlands", "Hasthampatti", "Suramangalam", "Shevapet", "Ammapet", "Kondalampatti", "Narayan Nagar", "Alagapuram", "Five Roads", "Jagir Ammapalayam"],
+  Sivaganga: ["Sivaganga Town", "Karaikudi", "Devakottai", "Manamadurai", "Tirupathur"],
+  Tenkasi: ["Tenkasi Town", "Sankarankovil", "Kadayanallur", "Shenkottai", "Alangulam"],
+  Thanjavur: ["Medical College Road", "Anna Nagar", "Nanjikottai", "Old Bus Stand", "New Bus Stand", "Pillaiyarpatti", "Raja Serfoji", "Vallam", "Thiruvaiyaru", "Kumbakonam"],
+  Theni: ["Theni Town", "Periyakulam", "Bodinayakanur", "Cumbum", "Andipatti"],
+  Thoothukudi: ["Thoothukudi Town", "Tiruchendur", "Kovilpatti", "Kayalpattinam", "Ettayapuram"],
+  Tiruchirappalli: ["Thillai Nagar", "Srirangam", "K.K. Nagar", "Cantonment", "Woraiyur", "Ariyamangalam", "Kattur", "Edamalaipatti Pudur", "BHEL Township", "Samayapuram"],
+  Tirunelveli: ["Palayamkottai", "Town", "Melapalayam", "Vannarpettai", "Pettai", "Kokkirakulam", "Perumalpuram", "Thachanallur", "Nanguneri"],
+  Tirupathur: ["Tirupathur Town", "Vaniyambadi", "Ambur", "Jolarpet", "Kandili"],
+  Tiruppur: ["Avinashi Road", "PN Road", "Dharapuram Road", "Kangayam", "Palladam", "Udumalaipettai", "Avinashi"],
+  Tiruvallur: ["Tiruvallur Town", "Avadi", "Poonamallee", "Ambattur", "Pattabiram", "Thiruninravur", "Ponneri", "Puliyamangalam","Arakkonam"],
+  Tiruvannamalai: ["Tiruvannamalai Town", "Arni", "Cheyyar", "Polur", "Chengam", "Vandavasi"],
+  Tiruvarur: ["Tiruvarur Town", "Mannargudi", "Thiruthuraipoondi", "Nannilam", "Kudavasal"],
+  Vellore: ["Katpadi", "Sathuvachari", "Bagayam", "Gandhi Nagar", "Kaspa", "Thorapadi", "Sainathapuram", "Allapuram", "Adukkamparai", "Konavattam"],
+  Viluppuram: ["Viluppuram Town", "Tindivanam", "Gingee", "Villupuram", "Marakkanam", "Vanur"],
+  Virudhunagar: ["Virudhunagar Town", "Rajapalayam", "Sivakasi", "Aruppukkottai", "Sattur", "Srivilliputhur"],
+};
+
+const ALL_DISTRICTS = Object.keys(TN_AREAS);
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80";
@@ -169,7 +212,6 @@ async function shareProperty(property, categoryLabel, genderLabel) {
   const priceText = `₹${Number(property.price || property.rent || 0).toLocaleString("en-IN")}`;
   const catText = categoryLabel + (genderLabel ? ` (${genderLabel})` : "");
 
-  // Keep the text clean — no URL in the body
   const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}`;
 
   if (navigator.share) {
@@ -180,7 +222,7 @@ async function shareProperty(property, categoryLabel, genderLabel) {
         url: propertyUrl,
       });
     } catch (err) {
-      // user cancelled — do nothing
+      // user cancelled
     }
   } else {
     try {
@@ -200,6 +242,11 @@ export default function ListingsPage() {
   const activeCategory = searchParams.get("category") || "All";
   const activeGender = searchParams.get("gender") || "";
   const searchQuery = (searchParams.get("search") || "").trim().toLowerCase();
+
+  // --- SEARCH AUTO-SUGGEST STATE ---
+  const [searchInput, setSearchInput] = useState(searchParams.get("search") || "");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchRef = useRef(null);
 
   const [priceRange, setPriceRange] = useState([
     Number(searchParams.get("minPrice")) || 1000,
@@ -226,6 +273,64 @@ export default function ListingsPage() {
     else next.delete("maxPrice");
     setSearchParams(next);
   };
+
+  // --- SEARCH SUGGESTIONS LOGIC ---
+  const suggestions = useMemo(() => {
+    const q = searchInput.trim().toLowerCase();
+    if (!q) return [];
+
+    const matchedDistricts = ALL_DISTRICTS.filter((d) =>
+      d.toLowerCase().includes(q)
+    );
+
+    const matchedAreas = [];
+    Object.entries(TN_AREAS).forEach(([district, areas]) => {
+      areas.forEach((area) => {
+        if (area.toLowerCase().includes(q)) {
+          matchedAreas.push({ district, area });
+        }
+      });
+    });
+
+    return [
+      ...matchedDistricts.map((d) => ({ type: "district", label: d })),
+      ...matchedAreas.map((a) => ({
+        type: "area",
+        label: `${a.area}, ${a.district}`,
+        value: a.area,
+      })),
+    ].slice(0, 8);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const applySuggestion = (item) => {
+    const value = item.type === "district" ? item.label : item.value;
+    setSearchInput(value);
+    setShowSuggestions(false);
+
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set("search", value);
+    else next.delete("search");
+    setSearchParams(next);
+  };
+
+  const clearSearch = () => {
+    setSearchInput("");
+    setShowSuggestions(false);
+    const next = new URLSearchParams(searchParams);
+    next.delete("search");
+    setSearchParams(next);
+  };
+  // --------------------------------
 
   const [showCompareModal, setShowCompareModal] = useState(false);
 
@@ -410,22 +515,59 @@ export default function ListingsPage() {
               </div>
             </div>
 
-            <div className="relative w-full lg:w-80 shrink-0 flex items-center">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-[#8c8478]" />
+            {/* RIGHT: Search Bar with Auto-Suggestions */}
+            <div className="relative w-full lg:w-80 shrink-0" ref={searchRef}>
+              <div className="relative flex items-center">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <Search className="h-4 w-4 text-[#8c8478]" />
+                </div>
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => {
+                    setSearchInput(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  onFocus={() => setShowSuggestions(true)}
+                  placeholder="Search city, area, or property..."
+                  className="w-full pl-11 pr-10 py-[11px] rounded-full bg-[#f5f2eb] text-[#191815] text-xs font-medium placeholder-[#8c8478] focus:outline-none focus:ring-2 focus:ring-[#191815] shadow-sm transition"
+                />
+                {searchInput && (
+                  <button
+                    onClick={clearSearch}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#8c8478] hover:text-[#191815]"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              <input
-                type="text"
-                value={searchParams.get("search") || ""}
-                onChange={(e) => {
-                  const next = new URLSearchParams(searchParams);
-                  if (e.target.value) next.set("search", e.target.value);
-                  else next.delete("search");
-                  setSearchParams(next);
-                }}
-                placeholder="Search city, area, or property..."
-                className="w-full pl-11 pr-4 py-[11px] rounded-full bg-[#f5f2eb] text-[#191815] text-xs font-medium placeholder-[#8c8478] focus:outline-none focus:ring-2 focus:ring-[#191815] shadow-sm transition"
-              />
+
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute top-full mt-2 w-full bg-white border border-[#191815]/10 rounded-2xl shadow-xl overflow-hidden z-30">
+                  <div className="max-h-72 overflow-y-auto">
+                    {suggestions.map((item, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => applySuggestion(item)}
+                        className="w-full text-left px-4 py-2.5 hover:bg-[#f4f1ea] transition flex items-center gap-2 text-xs text-[#191815] border-b border-[#191815]/5 last:border-b-0"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-[#8c8478] shrink-0" />
+                        <span className="font-medium">
+                          {item.type === "district" ? (
+                            <strong>{item.label}</strong>
+                          ) : (
+                            <>
+                              <strong>{item.value}</strong>
+                              <span className="text-[#6e675d]">, {item.label.split(", ")[1]}</span>
+                            </>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -489,7 +631,6 @@ export default function ListingsPage() {
                         </span>
                       )}
 
-                      {/* Bottom-Right: Heart Icon */}
                       <button
                         onClick={(e) => {
                           e.preventDefault(); 
@@ -525,13 +666,12 @@ export default function ListingsPage() {
                     </div>
                   </div>
 
-                  {/* NEW FOOTER: Price → Type → Compare → Share */}
                   <div className="px-5 py-4 border-t border-[#191815]/10 flex items-center justify-between gap-2 bg-[#faf8f4]">
                     <div className="shrink-0">
                       <span className="text-sm font-bold text-[#191815]">
                         ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
                       </span>
-                      <span className="text-[11px] text-[#6e675d] ml-1">
+                                            <span className="text-[11px] text-[#6e675d] ml-1">
                         {catLabel === "Rental Home" ? "/mo" : "/bed"}
                       </span>
                     </div>

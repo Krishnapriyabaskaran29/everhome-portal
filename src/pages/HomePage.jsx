@@ -67,6 +67,35 @@ const STAY_TYPES = [
   },
 ];
 
+// --- ADD FAQS CONSTANT HERE ---
+const FAQS = [
+  {
+    q: "Are all properties shown on this website genuine and verified?",
+    a: "Yes. Every property listed on our portal is checked and approved by our Admin team before it becomes visible to you, so you only browse verified listings.",
+  },
+  {
+    q: "How do I book or schedule a visit to see a property?",
+    a: "Open any property's detail page, click 'Schedule a Site Visit' below the owner's contact number, select your preferred date, time slot, and visit type (In-Person or Video Call), and submit your request.",
+  },
+  {
+    q: "Can I compare two or three properties before deciding?",
+    a: "Yes. Simply tick the + Compare checkbox on up to 3 property cards on the Listings or Saved page, then click Compare Now in the bottom bar to view rent, gender tags, and amenities side-by-side.",
+  },
+  {
+    q: "How do I save properties to check them later?",
+    a: "Click the Heart icon on any property card to bookmark it, and view all your shortlisted properties anytime in the Savings / Saved page.",
+  },
+  {
+    q: "How can I filter properties for Boys, Girls, or Family?",
+    a: "Use the quick filter pills and search bar at the top of the Listings page to filter properties instantly by gender, occupancy type, or location.",
+  },
+  {
+    q: "What if I have questions about rent or rules before visiting?",
+    a: "Click 'Request Consultation' on the property detail page or contact the landowner directly using the details shown beside the property images.",
+  },
+];
+// -----------------------------
+
 export default function HomePage() {
   const { currentUser, properties } = useApp();
 
@@ -162,14 +191,6 @@ export default function HomePage() {
                 <span>Browse Verified Listings</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
-
-              {/* <Link
-                to="/customer/dashboard"
-                className="py-3 px-4 rounded-xl bg-[#f5f2eb] hover:bg-white text-[#191815] font-medium text-xs flex items-center justify-center gap-1.5 transition"
-              >
-                <HomeIcon className="w-3.5 h-3.5" />
-                <span>My Dashboard</span>
-              </Link> */}
             </div>
           </div>
 
@@ -249,13 +270,6 @@ export default function HomePage() {
                 What You Can Find on EverHome
               </h2>
             </div>
-            <Link
-              to="/listings"
-              onClick={(e) => {
-                e.preventDefault();
-              }}
-              className="hidden"
-            />
             <Link
               to="/properties"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-medium transition self-start md:self-auto"
@@ -364,6 +378,58 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+            {/* SECTION 5: FREQUENTLY ASKED QUESTIONS (FAQ) */}
+      <section className="w-full px-6 md:px-12 pb-20">
+        <div className="max-w-5xl mx-auto">
+          
+          {/* Section Header */}
+          <div className="text-center space-y-2 mb-10">
+            <p className="text-[11px] uppercase tracking-[0.22em] font-medium text-[#6e675d]">
+              Got Questions?
+            </p>
+            <h2
+              className="text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#191815]"
+              style={{ fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif" }}
+            >
+              Frequently Asked Questions
+            </h2>
+            <p className="text-xs sm:text-sm text-[#524e46] max-w-xl mx-auto">
+              Everything you need to know about finding verified stays, scheduling site visits,and connecting directly with landowners.
+            </p>
+          </div>
+
+          {/* Accordion - 2 Columns */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {FAQS.map((faq, index) => (
+              <details
+                key={index}
+                className="group rounded-2xl bg-white border border-[#191815]/10 shadow-sm overflow-hidden transition h-fit"
+              >
+                <summary className="flex items-center justify-between gap-4 p-4 cursor-pointer list-none">
+                  <h3 className="text-sm font-bold text-[#191815] pr-4 group-hover:text-[#8c8478] transition-colors">
+                    {faq.q}
+                  </h3>
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-[#f4f1ea] flex items-center justify-center transition-transform duration-300 group-open:rotate-180">
+                    <svg
+                      className="w-4 h-4 text-[#191815]"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2.5}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </span>
+                </summary>
+                <div className="px-4 pb-4 pt-0 text-xs text-[#524e46] leading-relaxed border-t border-[#191815]/5 mt-2">
+                  {faq.a}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
