@@ -13,6 +13,9 @@ import AboutPage from "./pages/AboutUsPage";
 import ContactPage from "./pages/ContactPage";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import SavedPropertiesPage from "./pages/SavedPropertiesPage";
+import Footer from "./components/Footer";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsPage from "./pages/TermsPage";
 import "./App.css";
 
 function RoleRoutes() {
@@ -159,10 +162,15 @@ function RoleRoutes() {
             }
           />
 
+          {/* Privacy & Terms — placed at the very end, before Fallback */}
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+
           {/* Fallback */}
           <Route path="*" element={<Navigate to={getRoleHome()} replace />} />
         </Routes>
       </main>
+      <Footer />
     </div>
   );
 }
