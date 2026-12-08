@@ -18,7 +18,7 @@ import { useApp } from "../context/AppContext";
 const TN_AREAS = {
   Ariyalur: ["Ariyalur Town", "Jayankondam", "Sendurai", "Udayarpalayam", "Andimadam"],
   Chengalpattu: ["Chengalpattu Town", "Tambaram", "Chromepet", "Pallavaram", "Guduvancheri", "Maraimalai Nagar", "Vandalur", "Mahindra World City"],
-  Chennai: ["Velachery", "Guindy", "Thoraipakkam (OMR)", "Adyar", "Anna Nagar", "T. Nagar", "Mylapore", "Tambaram", "Porur", "Sholinganallur", "Perungudi", "Pallikaranai", "Besant Nagar", "Kodambakkam", "Nungambakkam"],
+  Chennai: ["Velachery", "Guindy", "Thoraipakkam (OMR)", "Adyar", "Anna Nagar", "T. Nagar", "Mylapore", "Tambaram", "Porur", "Sholinganallur", "Perungudi", "Pallikaranai", "Besant Nagar", "Kodambakkam", "Nungambakkam", "Chromepet", "Seruseri","Egmore","Kilpauk","Tirumangalam","Arumbakkam","Koyembedu","Ashok Nagar"],
   Coimbatore: ["RS Puram", "Peelamedu", "Gandhipuram", "Saibaba Colony", "Ramanathapuram", "Singanallur", "Vadavalli", "Kuniyamuthur", "Sundarapuram", "Thudiyalur"],
   Cuddalore: ["Cuddalore Town", "Chidambaram", "Panruti", "Neyveli", "Vriddhachalam", "Bhuvanagiri"],
   Dharmapuri: ["Dharmapuri Town", "Palacode", "Pennagaram", "Harur", "Pappireddipatti"],
@@ -48,7 +48,7 @@ const TN_AREAS = {
   Tirunelveli: ["Palayamkottai", "Town", "Melapalayam", "Vannarpettai", "Pettai", "Kokkirakulam", "Perumalpuram", "Thachanallur", "Nanguneri"],
   Tirupathur: ["Tirupathur Town", "Vaniyambadi", "Ambur", "Jolarpet", "Kandili"],
   Tiruppur: ["Avinashi Road", "PN Road", "Dharapuram Road", "Kangayam", "Palladam", "Udumalaipettai", "Avinashi"],
-  Tiruvallur: ["Tiruvallur Town", "Avadi", "Poonamallee", "Ambattur", "Pattabiram", "Thiruninravur", "Ponneri"],
+  Tiruvallur: ["Tiruvallur Town", "Avadi", "Poonamallee", "Ambattur", "Pattabiram", "Thiruninravur", "Ponneri", "Puliyamangalam","Arakkonam"],
   Tiruvannamalai: ["Tiruvannamalai Town", "Arni", "Cheyyar", "Polur", "Chengam", "Vandavasi"],
   Tiruvarur: ["Tiruvarur Town", "Mannargudi", "Thiruthuraipoondi", "Nannilam", "Kudavasal"],
   Vellore: ["Katpadi", "Sathuvachari", "Bagayam", "Gandhi Nagar", "Kaspa", "Thorapadi", "Sainathapuram", "Allapuram", "Adukkamparai", "Konavattam"],

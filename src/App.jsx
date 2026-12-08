@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation} from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
 import Navbar from "./components/Navbar";
@@ -21,6 +22,10 @@ import "./App.css";
 function RoleRoutes() {
   const { currentUser } = useApp();
   const Location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  }, [Location.pathname]);
 
   const getRoleHome = () => {
     if (!currentUser) return "/";

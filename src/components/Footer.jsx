@@ -9,6 +9,10 @@ import {
 } from "lucide-react";
 
 export default function Footer() {
+    const scrollToTop = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  };
+
   return (
     /*<footer className="w-full bg-[#8c8478] text-[#f5f2eb] rounded-t-[40px] md:rounded-t-[56px]">*/
     <footer className="w-full bg-[#8c8478] text-[#f5f2eb] rounded-t-[40px] md:rounded-t-[56px] -mt-10 md:mt-[10px] relative z-10">
@@ -19,6 +23,7 @@ export default function Footer() {
           <div className="space-y-3">
             <Link
               to="/home"
+              onClick={scrollToTop}
               className="inline-flex items-center gap-2 text-[#191815] font-extrabold text-lg tracking-[-0.02em]"
             >
               <span className="w-8 h-8 rounded-full bg-[#191815] text-[#f5f2eb] flex items-center justify-center">
@@ -45,19 +50,19 @@ export default function Footer() {
             </h4>
             <ul className="space-y-1.5 text-xs text-[#f5f2eb]/90">
               <li>
-                <Link to="/home" className="hover:text-white transition">Home</Link>
+                <Link to="/home" onClick={scrollToTop} className="hover:text-white transition">Home</Link>
               </li>
               <li>
-                <Link to="/properties" className="hover:text-white transition">Browse Listings</Link>
+                <Link to="/properties" onClick={scrollToTop} className="hover:text-white transition">Browse Listings</Link>
               </li>
               <li>
-                <Link to="/saved-properties" className="hover:text-white transition">Saved Properties</Link>
+                <Link to="/saved-properties" onClick={scrollToTop} className="hover:text-white transition">Saved Properties</Link>
               </li>
               <li>
-                <Link to="/about" className="hover:text-white transition">About Us</Link>
+                <Link to="/about" onClick={scrollToTop} className="hover:text-white transition">About Us</Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-white transition">Contact Us</Link>
+                <Link to="/contact" onClick={scrollToTop} className="hover:text-white transition">Contact Us</Link>
               </li>
             </ul>
           </div>
@@ -69,22 +74,22 @@ export default function Footer() {
             </h4>
             <ul className="space-y-1.5 text-xs text-[#f5f2eb]/90">
               <li>
-                <Link to="/properties?category=Hostels" className="hover:text-white transition">
+                <Link to="/properties?category=Hostels" onClick={scrollToTop} className="hover:text-white transition">
                   Boys &amp; Girls Hostels
                 </Link>
               </li>
               <li>
-                <Link to="/properties?category=Bachelor+Sharing+Rooms" className="hover:text-white transition">
+                <Link to="/properties?category=Bachelor+Sharing+Rooms" onClick={scrollToTop} className="hover:text-white transition">
                   Bachelor Sharing Rooms
                 </Link>
               </li>
               <li>
-                <Link to="/properties?category=Rental+Home" className="hover:text-white transition">
+                <Link to="/properties?category=Rental+Home" onClick={scrollToTop} className="hover:text-white transition">
                   Family Rental Homes
                 </Link>
               </li>
               <li>
-                <Link to="/properties?category=House+for+Sale" className="hover:text-white transition">
+                <Link to="/properties?category=House+for+Sale" onClick={scrollToTop} className="hover:text-white transition">
                   Houses for Sale
                 </Link>
               </li>
@@ -107,7 +112,9 @@ export default function Footer() {
 
             <div className="space-y-1.5 text-xs text-[#f5f2eb]/90 pt-1">
               <a
-                href="mailto:support@everhome.in"
+                href="https://mail.google.com/mail/u/0/?view=cm&fs=1&tf=1&to=support@everhome.in&su=Support%20Request%20-%20EverHome"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex items-center gap-2 hover:text-white transition"
               >
                 <Mail className="w-3.5 h-3.5 text-[#f5f2eb]/70" />
@@ -134,8 +141,8 @@ export default function Footer() {
         <div className="max-w-7xl mx-auto px-6 md:px-12 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#f5f2eb]/80">
           <span>© 2026 EverHome. All rights reserved.</span>
           <div className="flex items-center gap-5">
-            <Link to="/privacy" className="hover:text-white transition">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-white transition">Terms of Use</Link>
+            <Link to="/privacy" onClick={scrollToTop} className="hover:text-white transition">Privacy Policy</Link>
+            <Link to="/terms" onClick={scrollToTop} className="hover:text-white transition">Terms of Use</Link>
           </div>
         </div>
       </div>
