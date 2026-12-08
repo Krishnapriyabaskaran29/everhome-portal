@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate} from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import HomePage from "./pages/HomePage";
@@ -170,7 +170,6 @@ function RoleRoutes() {
           <Route path="*" element={<Navigate to={getRoleHome()} replace />} />
         </Routes>
       </main>
-      <Footer />
     </div>
   );
 }
