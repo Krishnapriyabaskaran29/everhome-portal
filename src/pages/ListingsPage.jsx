@@ -214,24 +214,46 @@ async function shareProperty(property, categoryLabel, genderLabel) {
 
   const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}`;
 
-  if (navigator.share) {
+  // 1. Try native share (mobile + modern desktop)
+  if (typeof navigator !== "undefined" && navigator.share) {
     try {
       await navigator.share({
         title: property.title,
         text: shareText,
         url: propertyUrl,
       });
+      return;
     } catch (err) {
-      // user cancelled
-    }
-  } else {
-    try {
-      await navigator.clipboard.writeText(`${shareText}\n\n👉 ${propertyUrl}`);
-      alert("Property details copied to clipboard! Paste it anywhere to share.");
-    } catch {
-      alert("Unable to share. Copy the URL manually: " + propertyUrl);
+      if (err.name === "AbortError") return; // user cancelled
+      console.warn("navigator.share failed, falling back:", err);
     }
   }
+
+  // 2. Try clipboard
+  try {
+    const fullText = `${shareText}\n\n👉 ${propertyUrl}`;
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(fullText);
+      alert("✅ Property details + link copied! Paste it anywhere (WhatsApp, Telegram, etc.) to share.");
+      return;
+    }
+    // Fallback for insecure contexts (http://)
+    const textarea = document.createElement("textarea");
+    textarea.value = fullText;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    document.body.removeChild(textarea);
+    alert("✅ Property details + link copied! Paste it anywhere to share.");
+    return;
+  } catch (err) {
+    console.warn("Clipboard failed:", err);
+  }
+
+  // 3. Last resort
+  alert(`Share this property:\n\n${shareText}\n\nLink: ${propertyUrl}`);
 }
 // --------------------
 
@@ -243,7 +265,6 @@ export default function ListingsPage() {
   const activeGender = searchParams.get("gender") || "";
   const searchQuery = (searchParams.get("search") || "").trim().toLowerCase();
 
-  // --- SEARCH AUTO-SUGGEST STATE ---
   const [searchInput, setSearchInput] = useState(searchParams.get("search") || "");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const searchRef = useRef(null);
@@ -274,7 +295,6 @@ export default function ListingsPage() {
     setSearchParams(next);
   };
 
-  // --- SEARCH SUGGESTIONS LOGIC ---
   const suggestions = useMemo(() => {
     const q = searchInput.trim().toLowerCase();
     if (!q) return [];
@@ -330,7 +350,6 @@ export default function ListingsPage() {
     next.delete("search");
     setSearchParams(next);
   };
-  // --------------------------------
 
   const [showCompareModal, setShowCompareModal] = useState(false);
 
@@ -649,8 +668,7 @@ export default function ListingsPage() {
                         />
                       </button>
                     </div>
-
-                    <div className="p-5 space-y-2">
+                                        <div className="p-5 space-y-2">
                       <div className="flex items-center gap-1.5 text-xs text-[#6e675d] font-medium">
                         <MapPin className="w-3.5 h-3.5" />
                         <span>{item.location || item.city || item.area || "Tamil Nadu"}</span>
@@ -671,7 +689,7 @@ export default function ListingsPage() {
                       <span className="text-sm font-bold text-[#191815]">
                         ₹{Number(item.price || item.rent || 0).toLocaleString("en-IN")}
                       </span>
-                                            <span className="text-[11px] text-[#6e675d] ml-1">
+                      <span className="text-[11px] text-[#6e675d] ml-1">
                         {catLabel === "Rental Home" ? "/mo" : "/bed"}
                       </span>
                     </div>

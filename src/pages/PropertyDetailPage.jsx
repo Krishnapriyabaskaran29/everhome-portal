@@ -279,7 +279,7 @@ export default function PropertyDetailPage() {
               to="/contact"
               className="w-full py-3 px-4 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-medium flex items-center justify-center transition"
             >
-              <span>Request Verification / Visit Support</span>
+              <span>Request Verification</span>
             </Link>
           </div>
         </div>
