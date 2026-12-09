@@ -3,7 +3,7 @@ import { ShieldCheck, Sparkles, ArrowUpRight, CheckCircle2, MapPin } from "lucid
 
 export default function AboutUsPage() {
   return (
-    <div className="w-full min-h-screen bg-[#f4f1ea] text-[#191815]">
+    <div className="w-full min-h-screen bg-[#f4f1ea] text-[#191815] pb-10 md:pb-12">
       {/* Warm Stone Editorial Hero Banner */}
       <section className="w-full bg-[#8c8478] text-[#f5f2eb] px-6 md:px-12 py-12 md:py-16 rounded-b-[40px] md:rounded-b-[56px]">
         <div className="max-w-5xl mx-auto text-center space-y-4">

@@ -15,7 +15,7 @@ export default function Footer() {
 
   return (
     /*<footer className="w-full bg-[#8c8478] text-[#f5f2eb] rounded-t-[40px] md:rounded-t-[56px]">*/
-    <footer className="w-full bg-[#8c8478] text-[#f5f2eb] rounded-t-[40px] md:rounded-t-[56px] -mt-10 md:mt-[10px] relative z-10">
+    <footer className="w-full bg-[#8c8478] text-[#f5f2eb] rounded-t-[40px] md:rounded-t-[56px] -mt-10 md:mt-[10px] -mt-6 relative z-10">
       <div className="max-w-7xl mx-auto px-6 md:px-12 py-8 md:py-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6">
           
