@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation} from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import HomePage from "./pages/HomePage";
@@ -21,11 +21,11 @@ import "./App.css";
 
 function RoleRoutes() {
   const { currentUser } = useApp();
-  const Location = useLocation();
+  const location = useLocation();
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
-  }, [Location.pathname]);
+  }, [location.pathname]);
 
   const getRoleHome = () => {
     if (!currentUser) return "/";
@@ -74,7 +74,7 @@ function RoleRoutes() {
           <Route
             path="/property/:id"
             element={
-              currentUser?.role === "customer" ? (
+              currentUser?.role === "customer" || currentUser?.role === "admin" ? (
                 <PropertyDetailPage />
               ) : (
                 <Navigate to={getRoleHome()} replace />
@@ -111,8 +111,6 @@ function RoleRoutes() {
               )
             }
           />
-
-          {/* ADD THIS ROUTE HERE */}
           <Route
             path="/saved-properties"
             element={
@@ -176,7 +174,8 @@ function RoleRoutes() {
           <Route path="*" element={<Navigate to={getRoleHome()} replace />} />
         </Routes>
       </main>
-        {Location.pathname !== "/" && Location.pathname !== "/auth" && <Footer />}
+
+      {location.pathname !== "/" && location.pathname !== "/auth" && <Footer />}
     </div>
   );
 }

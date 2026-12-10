@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Power,
   Bell,
@@ -31,7 +31,6 @@ function getNormalizedStatus(prop) {
 }
 
 export default function AdminDashboard() {
-  const navigate = useNavigate();
   const app = useApp() || {};
   const {
     currentUser,
@@ -90,7 +89,9 @@ export default function AdminDashboard() {
     );
   };
 
-  const handleApprove = (prop) => {
+  const handleApprove = (e, prop) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (typeof approveProperty === "function") {
       approveProperty(prop.id, "Verified by Admin");
     }
@@ -99,7 +100,9 @@ export default function AdminDashboard() {
     );
   };
 
-  const handleConfirmReject = (prop) => {
+  const handleConfirmReject = (e, prop) => {
+    e.preventDefault();
+    e.stopPropagation();
     const reason = rejectRemark.trim() || "Document needs re-upload";
     if (typeof rejectProperty === "function") {
       rejectProperty(prop.id, reason);
@@ -118,13 +121,12 @@ export default function AdminDashboard() {
           <p className="text-xs text-[#524e46]">
             Sign in with an Admin account to verify Patta/registration documents and manage owner uploads.
           </p>
-          <button
-            type="button"
-            onClick={() => navigate("/auth")}
-            className="px-5 py-2.5 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-semibold transition"
+          <Link
+            to="/auth"
+            className="inline-block px-5 py-2.5 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-semibold transition"
           >
             Go to Login
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -143,7 +145,7 @@ export default function AdminDashboard() {
               Admin Verification &amp; Portal Control
             </h1>
             <p className="text-xs sm:text-sm text-[#f5f2eb]/90 mt-1">
-              Turn owner uploads ON/OFF and verify Patta copies or Hostel/Bachelor certificates.
+              Click any property card to inspect full owner-uploaded details before approving or rejecting.
             </p>
           </div>
 
@@ -187,7 +189,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => setUploadNotice("")}
-              className="text-[11px] underline opacity-80 hover:opacity-100"
+              className="text-[11px] underline opacity-80 hover:opacity-100 cursor-pointer"
             >
               Dismiss
             </button>
@@ -204,7 +206,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActionNotice("")}
-              className="text-[11px] underline text-[#6e675d] hover:text-[#191815]"
+              className="text-[11px] underline text-[#6e675d] hover:text-[#191815] cursor-pointer"
             >
               Dismiss
             </button>
@@ -262,110 +264,117 @@ export default function AdminDashboard() {
                   className="rounded-3xl bg-white border border-[#191815]/10 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
                 >
                   <div>
-                    <div className="relative h-44 bg-[#e6e0d4] overflow-hidden">
-                      <img
-                        src={coverImg}
-                        alt={prop.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
+                    {/* Clickable Image & Details -> Opens /property/:id */}
+                    <Link to={`/property/${prop.id}`} className="block group">
+                      <div className="relative h-44 bg-[#e6e0d4] overflow-hidden">
+                        <img
+                          src={coverImg}
+                          alt={prop.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        />
+                      </div>
 
-                    <div className="p-5 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#f4f1ea] text-[#191815]">
-                          {categoryText}
-                        </span>
-
-                        {normStatus === "VERIFIED" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            approved
+                      <div className="p-5 pb-2 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#f4f1ea] text-[#191815]">
+                            {categoryText}
                           </span>
-                        )}
-                        {normStatus === "PENDING" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
-                            <Clock className="w-3.5 h-3.5" />
-                            pending
-                          </span>
-                        )}
-                        {normStatus === "REJECTED" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-800">
-                            <XCircle className="w-3.5 h-3.5" />
-                            rejected
-                          </span>
-                        )}
-                      </div>
 
-                      <h2 className="text-base font-bold text-[#191815] leading-snug">
-                        {prop.title}
-                      </h2>
-
-                      <div className="text-xs text-[#524e46] flex items-start gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#8c8478]" />
-                        <span>
-                          {prop.address || prop.location || prop.city || "Tamil Nadu"}
-                        </span>
-                      </div>
-
-                      <div className="text-xs text-[#191815] font-medium flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-[#8c8478] shrink-0" />
-                        <span>{prop.ownerName || "Property Owner"}</span>
-                        {prop.ownerPhone && (
-                          <>
-                            <span className="text-[#8c8478]">•</span>
-                            <Phone className="w-3 h-3 text-[#8c8478] shrink-0" />
-                            <span>{prop.ownerPhone}</span>
-                          </>
-                        )}
-                      </div>
-
-                      <div className="text-xs text-[#524e46] flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-[#8c8478] shrink-0" />
-                        <span className="truncate">
-                          Document:{" "}
-                          <strong className="text-[#191815]">
-                            {prop.pattaFileName || prop.docType || "Verified Proof"}
-                          </strong>
-                        </span>
-                      </div>
-
-                      {rejectingId === prop.id && (
-                        <div className="pt-2 space-y-2 border-t border-[#191815]/10">
-                          <input
-                            type="text"
-                            value={rejectRemark}
-                            onChange={(e) => setRejectRemark(e.target.value)}
-                            placeholder="Reason for rejection..."
-                            className="w-full px-3 py-2 rounded-xl bg-[#faf8f4] border border-rose-300 text-xs text-[#191815]"
-                          />
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmReject(prop)}
-                              className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
-                            >
-                              Confirm Reject
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setRejectingId(null)}
-                              className="px-3 py-2 rounded-xl bg-[#f4f1ea] text-[#191815] text-xs font-semibold"
-                            >
-                              Cancel
-                            </button>
-                          </div>
+                          {normStatus === "VERIFIED" && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              approved
+                            </span>
+                          )}
+                          {normStatus === "PENDING" && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                              <Clock className="w-3.5 h-3.5" />
+                              pending
+                            </span>
+                          )}
+                          {normStatus === "REJECTED" && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-800">
+                              <XCircle className="w-3.5 h-3.5" />
+                              rejected
+                            </span>
+                          )}
                         </div>
-                      )}
-                    </div>
+
+                        <h2 className="text-base font-bold text-[#191815] group-hover:underline leading-snug">
+                          {prop.title}
+                        </h2>
+
+                        <div className="text-xs text-[#524e46] flex items-start gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#8c8478]" />
+                          <span>
+                            {prop.address || prop.location || prop.city || "Tamil Nadu"}
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-[#191815] font-medium flex items-center gap-1.5">
+                          <User className="w-3.5 h-3.5 text-[#8c8478] shrink-0" />
+                          <span>{prop.ownerName || "Property Owner"}</span>
+                          {prop.ownerPhone && (
+                            <>
+                              <span className="text-[#8c8478]">•</span>
+                              <Phone className="w-3 h-3 text-[#8c8478] shrink-0" />
+                              <span>{prop.ownerPhone}</span>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="text-xs text-[#524e46] flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-[#8c8478] shrink-0" />
+                          <span className="truncate">
+                            Document:{" "}
+                            <strong className="text-[#191815]">
+                              {prop.pattaFileName || prop.docType || "Verified Proof"}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+
+                    {/* Reject Reason Box */}
+                    {rejectingId === prop.id && (
+                      <div className="px-5 pt-2 space-y-2 border-t border-[#191815]/10">
+                        <input
+                          type="text"
+                          value={rejectRemark}
+                          onChange={(e) => setRejectRemark(e.target.value)}
+                          placeholder="Reason for rejection..."
+                          className="w-full px-3 py-2 rounded-xl bg-[#faf8f4] border border-rose-300 text-xs text-[#191815]"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => handleConfirmReject(e, prop)}
+                            className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Confirm Reject
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRejectingId(null);
+                            }}
+                            className="px-3 py-2 rounded-xl bg-[#f4f1ea] text-[#191815] text-xs font-semibold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Card Actions */}
-                  <div className="px-5 pb-5 pt-2 space-y-2">
+                  <div className="px-5 pb-5 pt-3 space-y-2">
                     {normStatus === "PENDING" && rejectingId !== prop.id && (
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
-                          onClick={() => handleApprove(prop)}
+                          onClick={(e) => handleApprove(e, prop)}
                           className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -373,7 +382,9 @@ export default function AdminDashboard() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
                             setRejectingId(prop.id);
                             setRejectRemark("Clear Patta copy or address proof required.");
                           }}
@@ -388,7 +399,7 @@ export default function AdminDashboard() {
                     {normStatus === "REJECTED" && rejectingId !== prop.id && (
                       <button
                         type="button"
-                        onClick={() => handleApprove(prop)}
+                        onClick={(e) => handleApprove(e, prop)}
                         className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />

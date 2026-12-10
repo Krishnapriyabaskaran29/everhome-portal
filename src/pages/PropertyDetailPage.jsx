@@ -15,24 +15,22 @@ import {
   Video,
   UserCheck,
   X,
-<<<<<<< HEAD
   Share2,
-=======
   FileText,
   Sparkles,
   XCircle,
->>>>>>> main
+  Image as ImageIcon,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85";
 
-// --- SHARE HELPER ---
 async function shareProperty(property) {
   const propertyUrl = `${window.location.origin}/property/${property.id}`;
   const priceText = `₹${Number(property.price || property.rent || 0).toLocaleString("en-IN")}`;
-  const catText = (property.category || "Stay") + (property.gender ? ` (${property.gender})` : "");
+  const catText =
+    (property.category || "Stay") + (property.gender ? ` (${property.gender})` : "");
 
   const shareText = `🏠 ${property.title}\n📍 ${property.location || property.city || "Tamil Nadu"}\n💰 ${priceText} / month\n🛏️ ${catText}\n\n${property.description || "Verified property on EverHome."}`;
 
@@ -43,7 +41,7 @@ async function shareProperty(property) {
         text: shareText,
         url: propertyUrl,
       });
-    } catch (err) {
+    } catch {
       // user cancelled
     }
   } else {
@@ -62,8 +60,8 @@ export default function PropertyDetailPage() {
   const app = useApp() || {};
   const {
     savedProperties = [],
-    toggleSaveProperty,
-    scheduleVisit,
+    toggleSaveProperty = () => {},
+    scheduleVisit = () => {},
     approveProperty,
     rejectProperty,
   } = app;
@@ -73,7 +71,10 @@ export default function PropertyDetailPage() {
 
   const property = list.find((p) => String(p?.id) === String(id));
   const isApproved = Boolean(
-    property && (property.status === "approved" || property.verified === true)
+    property &&
+      (property.status === "approved" ||
+        property.status === "VERIFIED" ||
+        property.verified === true)
   );
   const canView = isApproved || isAdmin;
 
@@ -84,6 +85,10 @@ export default function PropertyDetailPage() {
   const [visitorName, setVisitorName] = useState("");
   const [visitorPhone, setVisitorPhone] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const [showRejectBox, setShowRejectBox] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
   const next7Days = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date();
@@ -117,13 +122,20 @@ export default function PropertyDetailPage() {
     );
   }
 
+  const rawPhotos = [
+    ...(Array.isArray(property.images) ? property.images : []),
+    property.image,
+    property.photo,
+  ].filter(Boolean);
+  const galleryPhotos = Array.from(new Set(rawPhotos));
+  const mainPhoto = galleryPhotos[activePhotoIndex] || galleryPhotos[0] || FALLBACK_IMAGE;
+
   const categoryLabel = property.category || property.type || "Rental Home";
   const isMonthlyHome = categoryLabel.toLowerCase().includes("rental");
   const isHostel = property.category === "Hostels";
   const isBachelor = property.category === "Bachelor Sharing Rooms";
   const isHomeOrSale =
-    property.category === "Rental Home" ||
-    property.category === "House for Sale";
+    property.category === "Rental Home" || property.category === "House for Sale";
 
   const hostelFacilities = isHostel
     ? [
@@ -134,6 +146,38 @@ export default function PropertyDetailPage() {
       ].filter((v, idx, arr) => v && arr.indexOf(v) === idx)
     : [];
 
+  const handleVisitSubmit = (e) => {
+    e.preventDefault();
+    if (!visitorName.trim() || !visitorPhone.trim()) return;
+    scheduleVisit({
+      propertyId: property.id,
+      propertyTitle: property.title,
+      visitType,
+      date: selectedDate || next7Days[0].dateStr,
+      timeSlot: selectedSlot,
+      visitorName: visitorName.trim(),
+      visitorPhone: visitorPhone.trim(),
+    });
+    setIsSubmitted(true);
+  };
+
+  const handleAdminApprove = () => {
+    if (typeof approveProperty === "function") {
+      approveProperty(property.id, "Verified by Admin");
+    }
+    navigate("/admin/dashboard");
+  };
+
+  const handleAdminRejectConfirm = () => {
+    const reasonText =
+      rejectReason.trim() || "Incomplete or unclear property/document details.";
+    if (typeof rejectProperty === "function") {
+      rejectProperty(property.id, reasonText);
+    }
+    setShowRejectBox(false);
+    navigate("/admin/dashboard");
+  };
+
   return (
     <div className="w-full min-h-screen bg-[#f4f1ea] text-[#191815] pb-16">
       {/* Top Stone Header */}
@@ -141,11 +185,11 @@ export default function PropertyDetailPage() {
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={() => navigate(isAdmin ? "/admin/dashboard" : -1)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#191815]/30 hover:bg-[#191815]/50 text-[#f5f2eb] text-xs font-medium transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
+            <span>{isAdmin ? "Back to Verification Queue" : "Back"}</span>
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -155,63 +199,168 @@ export default function PropertyDetailPage() {
                 <span>Admin Verified</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-900/40 text-amber-100 text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-900/50 text-amber-100 text-xs font-medium">
+                <Clock className="w-3.5 h-3.5" />
                 <span>Pending Admin Approval</span>
               </span>
             )}
 
-            {isAdmin && typeof approveProperty === "function" && (
-              <button
-                type="button"
-                onClick={() => {
-                  approveProperty(property.id);
-                  navigate("/admin/dashboard");
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Approve</span>
-              </button>
-            )}
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleAdminApprove}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Approve</span>
+                </button>
 
-            {isAdmin && typeof rejectProperty === "function" && (
-              <button
-                type="button"
-                onClick={() => {
-                  rejectProperty(property.id);
-                  navigate("/admin/dashboard");
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer"
-              >
-                <XCircle className="w-3.5 h-3.5" />
-                <span>Reject</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowRejectBox((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>Reject</span>
+                </button>
+              </>
             )}
           </div>
         </div>
       </div>
 
-      {/* Main Property Details */}
-      <div className="max-w-6xl mx-auto px-6 md:px-12 pt-8">
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto px-6 md:px-12 pt-8 space-y-6">
+        {/* Admin Verification Control Panel */}
+        {isAdmin && (
+          <div className="rounded-3xl bg-white border border-[#191815]/15 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8c8478]">
+                  Admin Verification Checklist
+                </span>
+                <h2 className="text-base sm:text-lg font-bold text-[#191815]">
+                  Inspect Owner Submission — {property.title}
+                </h2>
+                <p className="text-xs text-[#524e46]">
+                  Verify property photos, room/stay specs, owner contact, address, and Patta/certificate proof before approving or rejecting.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleAdminApprove}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Approve Listing</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowRejectBox((prev) => !prev)}
+                  className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <XCircle className="w-4 h-4" />
+                  <span>Reject Listing</span>
+                </button>
+              </div>
+            </div>
+
+            {showRejectBox && (
+              <div className="pt-4 border-t border-[#191815]/10 space-y-2.5">
+                <label className="text-xs font-bold text-[#191815] block">
+                  Rejection Reason (sent to Land Owner for re-upload)
+                </label>
+                <input
+                  type="text"
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="e.g. Patta / registration proof image is blurry or address mismatch"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAdminRejectConfirm}
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+                  >
+                    Confirm Rejection
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRejectBox(false)}
+                    className="px-3.5 py-2 rounded-xl bg-[#f4f1ea] text-[#191815] text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Image + Specifications + Description (7 cols) */}
+          {/* Left Column: Photos + Specs + Description (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
-            
-            {/* IMAGE + Share icon overlay (bottom-right) */}
-            <div className="relative rounded-3xl overflow-hidden bg-white border border-[#191815]/10 shadow-sm h-72 sm:h-96">
-              <img
-                src={property.image || property.images?.[0] || FALLBACK_IMAGE}
-                alt={property.title}
-                className="w-full h-full object-cover"
-              />
-              <button
-                onClick={() => shareProperty(property)}
-                className="absolute bottom-4 right-4 z-10 p-3 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110"
-                aria-label="Share Property"
-                title="Share Property"
-              >
-                <Share2 className="w-5 h-5 text-[#191815]" />
-              </button>
+            <div className="rounded-3xl bg-white border border-[#191815]/10 p-4 shadow-sm space-y-3">
+              <div className="relative rounded-2xl overflow-hidden bg-[#e6e0d4] h-72 sm:h-96">
+                <img
+                  src={mainPhoto}
+                  alt={property.title}
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_IMAGE;
+                  }}
+                  className="w-full h-full object-cover"
+                />
+
+                {!isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => shareProperty(property)}
+                    className="absolute bottom-4 right-4 z-10 p-3 rounded-full bg-white/95 hover:bg-white shadow-lg transition hover:scale-110 cursor-pointer"
+                    aria-label="Share Property"
+                    title="Share Property"
+                  >
+                    <Share2 className="w-5 h-5 text-[#191815]" />
+                  </button>
+                )}
+              </div>
+
+              {/* Thumbnail strip for multiple uploaded photos */}
+              {galleryPhotos.length > 1 && (
+                <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                  {galleryPhotos.map((imgSrc, idx) => (
+                    <button
+                      key={`${imgSrc}-${idx}`}
+                      type="button"
+                      onClick={() => setActivePhotoIndex(idx)}
+                      className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition cursor-pointer ${
+                        activePhotoIndex === idx
+                          ? "border-[#191815]"
+                          : "border-transparent opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={`${property.title} view ${idx + 1}`}
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_IMAGE;
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {galleryPhotos.length === 0 && (
+                <div className="text-[11px] text-[#6e675d] flex items-center gap-1.5 px-1">
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Showing default preview image (no custom photo file stored).</span>
+                </div>
+              )}
             </div>
 
             <div className="rounded-3xl bg-white border border-[#191815]/10 p-6 sm:p-8 shadow-xs space-y-5">
@@ -232,20 +381,23 @@ export default function PropertyDetailPage() {
                 <h1 className="text-2xl sm:text-3xl font-bold text-[#191815]">
                   {property.title}
                 </h1>
-                <button
-                  type="button"
-                  onClick={() => toggleSaveProperty(property.id)}
-                  className="p-2.5 rounded-full bg-[#f4f1ea] hover:bg-[#e6e0d4] transition shrink-0 mt-1 shadow-sm cursor-pointer"
-                  aria-label="Save Property"
-                >
-                  <Heart
-                    className={`w-6 h-6 transition-colors ${
-                      savedProperties.includes(property.id)
-                        ? "fill-rose-500 text-rose-500"
-                        : "text-[#6e675d]"
-                    }`}
-                  />
-                </button>
+
+                {!isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => toggleSaveProperty(property.id)}
+                    className="p-2.5 rounded-full bg-[#f4f1ea] hover:bg-[#e6e0d4] transition shrink-0 mt-1 shadow-sm cursor-pointer"
+                    aria-label="Save Property"
+                  >
+                    <Heart
+                      className={`w-6 h-6 transition-colors ${
+                        savedProperties.includes(property.id)
+                          ? "fill-rose-500 text-rose-500"
+                          : "text-[#6e675d]"
+                      }`}
+                    />
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-[#524e46] font-medium">
@@ -439,17 +591,17 @@ export default function PropertyDetailPage() {
               <div className="pt-2 flex flex-wrap gap-3 text-xs text-emerald-800 font-medium">
                 <span className="inline-flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Patta / Certificate Checked</span>
+                  <span>Patta / Certificate Proof Attached</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Address Verified</span>
+                  <span>Owner &amp; Address Submitted</span>
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Right Rent, Address, Proof & Owner Contact Card (5 cols) */}
+          {/* Right Column: Rent, Owner Details, Proof & Actions (5 cols) */}
           <div className="lg:col-span-5 rounded-3xl bg-white border border-[#191815]/10 p-6 sm:p-8 shadow-sm space-y-6">
             <div className="space-y-1 border-b border-[#191815]/10 pb-5">
               <span className="text-[11px] uppercase tracking-[0.18em] font-medium text-[#6e675d]">
@@ -465,23 +617,25 @@ export default function PropertyDetailPage() {
 
             <div className="space-y-3 text-xs">
               <div className="text-xs font-bold uppercase tracking-wider text-[#6e675d]">
-                Verified Owner Details
+                Submitted Owner &amp; Document Details
               </div>
+
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
                 <User className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <div>
                   <div className="text-[11px] text-[#6e675d]">Owner Name</div>
                   <div className="font-bold text-[#191815]">
-                    {property.ownerName || "Verified Owner"}
+                    {property.ownerName || "Property Owner"}
                   </div>
                 </div>
               </div>
+
               <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-center gap-3">
                 <Phone className="w-4 h-4 text-[#8c8478] shrink-0" />
                 <div>
                   <div className="text-[11px] text-[#6e675d]">Contact Number</div>
                   <div className="font-bold text-[#191815]">
-                    {property.ownerPhone || "+91 98400 00000"}
+                    {property.ownerPhone || "Not provided"}
                   </div>
                 </div>
               </div>
@@ -499,13 +653,13 @@ export default function PropertyDetailPage() {
               )}
 
               {(property.docType || property.pattaFileName) && (
-                <div className="rounded-2xl bg-[#f4f1ea] p-4 flex items-start gap-3">
-                  <FileText className="w-4 h-4 text-[#8c8478] shrink-0 mt-0.5" />
+                <div className="rounded-2xl bg-amber-50/80 border border-amber-200/80 p-4 flex items-start gap-3">
+                  <FileText className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <div className="text-[11px] text-[#6e675d]">
+                    <div className="text-[11px] font-semibold text-amber-900">
                       {property.docType || "Verification Document"}
                     </div>
-                    <div className="font-bold text-[#191815] break-all">
+                    <div className="font-bold text-[#191815] break-all mt-0.5">
                       {property.pattaFileName || "Uploaded"}
                     </div>
                   </div>
@@ -525,37 +679,38 @@ export default function PropertyDetailPage() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setShowVisitModal(true);
-                setIsSubmitted(false);
-                setSelectedDate(next7Days[0].dateStr);
-              }}
-              className="w-full py-3 px-4 rounded-xl bg-[#8c8478] hover:bg-[#7a7266] text-[#f5f2eb] text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
-            >
-              <Calendar className="w-4 h-4" />
-              <span>Schedule a Site Visit</span>
-            </button>
+            {/* Customer-only Visit & Support Buttons */}
+            {!isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowVisitModal(true);
+                    setIsSubmitted(false);
+                    setSelectedDate(next7Days[0].dateStr);
+                  }}
+                  className="w-full py-3 px-4 rounded-xl bg-[#8c8478] hover:bg-[#7a7266] text-[#f5f2eb] text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Schedule a Site Visit</span>
+                </button>
 
-            <Link
-              to="/contact"
-              className="w-full py-3 px-4 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-medium flex items-center justify-center transition"
-            >
-              <span>Request Verification / Visit Support</span>
-            </Link>
+                <Link
+                  to="/contact"
+                  className="w-full py-3 px-4 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-medium flex items-center justify-center transition"
+                >
+                  <span>Request Verification / Visit Support</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Schedule Visit Modal */}
-      {showVisitModal && (
+      {/* Schedule Visit Modal (Customers only) */}
+      {!isAdmin && showVisitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl">
-<<<<<<< HEAD
-=======
-            {/* Modal Header */}
->>>>>>> main
             <div className="flex items-center justify-between p-5 border-b border-[#191815]/10 bg-[#f4f1ea] sticky top-0 z-10">
               <div>
                 <h2 className="text-lg font-bold text-[#191815]">
@@ -597,7 +752,7 @@ export default function PropertyDetailPage() {
                   </button>
                 </div>
               ) : (
-                <>
+                <form onSubmit={handleVisitSubmit} className="space-y-5">
                   <div className="flex bg-[#f4f1ea] p-1 rounded-xl">
                     <button
                       type="button"
@@ -682,6 +837,7 @@ export default function PropertyDetailPage() {
                       </label>
                       <input
                         type="text"
+                        required
                         value={visitorName}
                         onChange={(e) => setVisitorName(e.target.value)}
                         placeholder="e.g. Priya"
@@ -694,40 +850,22 @@ export default function PropertyDetailPage() {
                       </label>
                       <input
                         type="tel"
+                        required
                         value={visitorPhone}
                         onChange={(e) => setVisitorPhone(e.target.value)}
-                        placeholder="98400 00000"
+                        placeholder="e.g. 9876543210"
                         className="w-full px-3 py-2 rounded-xl bg-[#faf8f4] border border-[#191815]/20 text-xs"
                       />
                     </div>
                   </div>
 
                   <button
-                    type="button"
-                    onClick={() => {
-                      if (!selectedDate || !visitorName || !visitorPhone) {
-                        alert("Please fill all fields before confirming.");
-                        return;
-                      }
-                      scheduleVisit({
-                        propertyId: property.id,
-                        propertyTitle: property.title,
-                        ownerId: property.ownerId,
-                        ownerName: property.ownerName,
-                        visitType,
-                        date: selectedDate,
-                        timeSlot: selectedSlot,
-                        visitorName,
-                        visitorPhone,
-                        createdAt: new Date().toISOString(),
-                      });
-                      setIsSubmitted(true);
-                    }}
-                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
+                    type="submit"
+                    className="w-full py-3 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-bold transition cursor-pointer"
                   >
-                    Confirm Visit
+                    Confirm Visit Request
                   </button>
-                </>
+                </form>
               )}
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   PlusCircle,
@@ -9,22 +10,17 @@ import {
   MapPin,
   FileText,
   Lock,
-<<<<<<< HEAD
   Calendar,
   Phone,
   User,
   CheckCircle2,
-  MessageCircle,
   Video,
   Edit3,
-=======
-  CheckCircle2,
->>>>>>> main
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const FALLBACK_IMG =
-  "https://unsplash.com";
+  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80";
 
 export default function OwnerDashboard() {
   const app = useApp() || {};
@@ -34,15 +30,16 @@ export default function OwnerDashboard() {
     properties = [],
     notifications = [],
     markNotificationRead = () => {},
-<<<<<<< HEAD
     siteVisits = [],
-    acceptVisit,
-    declineVisit,
-    rescheduleVisit,
-=======
->>>>>>> main
+    acceptVisit = () => {},
+    declineVisit = () => {},
+    rescheduleVisit = () => {},
   } = app;
   const navigate = useNavigate();
+
+  const [reschedulingId, setReschedulingId] = useState(null);
+  const [newDate, setNewDate] = useState("");
+  const [newTime, setNewTime] = useState("Morning (10 AM - 12 PM)");
 
   if (!currentUser || currentUser.role !== "owner") {
     return (
@@ -72,11 +69,9 @@ export default function OwnerDashboard() {
     return Boolean(currentOwnerName && propOwner && propOwner === currentOwnerName);
   });
 
-<<<<<<< HEAD
-  // FIXED: Show all scheduled visits directly so ID mismatches never hide them
   const safeVisits = Array.isArray(siteVisits) ? siteVisits : [];
   const myVisits = safeVisits;
-=======
+
   const myPropertyIds = new Set(myProperties.map((p) => String(p.id)));
 
   const myNotifications = safeNotifications.filter((n) => {
@@ -85,7 +80,6 @@ export default function OwnerDashboard() {
     if (currentOwnerName && notifOwner && notifOwner === currentOwnerName) return true;
     return myPropertyIds.has(String(n.propertyId));
   });
->>>>>>> main
 
   const isVerifiedStatus = (status) =>
     status === "VERIFIED" || status === "approved";
@@ -218,8 +212,7 @@ export default function OwnerDashboard() {
           </div>
         )}
 
-<<<<<<< HEAD
-        {/* Visit Requests from Customers - ALWAYS VISIBLE */}
+        {/* Visit Requests from Customers */}
         <div className="rounded-3xl bg-white border border-[#191815]/10 p-5 sm:p-6 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#191815] flex items-center gap-2">
@@ -333,6 +326,7 @@ export default function OwnerDashboard() {
                         </div>
                         <div className="flex gap-2">
                           <button
+                            type="button"
                             onClick={() => {
                               rescheduleVisit(visit.id, newDate, newTime);
                               setReschedulingId(null);
@@ -343,6 +337,7 @@ export default function OwnerDashboard() {
                             Send Reschedule
                           </button>
                           <button
+                            type="button"
                             onClick={() => setReschedulingId(null)}
                             className="px-3 py-1.5 rounded-lg bg-[#f4f1ea] text-[11px] font-bold"
                           >
@@ -356,22 +351,25 @@ export default function OwnerDashboard() {
                     {!isConfirmed && !isDeclined && !isRescheduled && reschedulingId !== visit.id && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         <button
+                          type="button"
                           onClick={() => acceptVisit(visit.id)}
                           className="flex-1 min-w-[80px] inline-flex items-center justify-center gap-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" /> Accept
                         </button>
                         <button
+                          type="button"
                           onClick={() => {
                             setReschedulingId(visit.id);
-                            setNewDate(visit.date);
-                            setNewTime(visit.timeSlot);
+                            setNewDate(visit.date || "");
+                            setNewTime(visit.timeSlot || "Morning (10 AM - 12 PM)");
                           }}
                           className="flex-1 min-w-[80px] inline-flex items-center justify-center gap-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition"
                         >
                           <Edit3 className="w-3.5 h-3.5" /> Reschedule
                         </button>
                         <button
+                          type="button"
                           onClick={() => declineVisit(visit.id)}
                           className="flex-1 min-w-[80px] inline-flex items-center justify-center gap-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition"
                         >
@@ -410,8 +408,6 @@ export default function OwnerDashboard() {
           )}
         </div>
 
-=======
->>>>>>> main
         {/* Owner's Uploaded Properties */}
         {myProperties.length === 0 ? (
           <div className="rounded-3xl bg-white border border-[#191815]/10 p-10 text-center space-y-3">
