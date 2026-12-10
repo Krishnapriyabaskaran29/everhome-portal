@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   PlusCircle,
@@ -10,6 +9,7 @@ import {
   MapPin,
   FileText,
   Lock,
+<<<<<<< HEAD
   Calendar,
   Phone,
   User,
@@ -17,6 +17,9 @@ import {
   MessageCircle,
   Video,
   Edit3,
+=======
+  CheckCircle2,
+>>>>>>> main
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -31,15 +34,15 @@ export default function OwnerDashboard() {
     properties = [],
     notifications = [],
     markNotificationRead = () => {},
+<<<<<<< HEAD
     siteVisits = [],
     acceptVisit,
     declineVisit,
     rescheduleVisit,
+=======
+>>>>>>> main
   } = app;
   const navigate = useNavigate();
-  const [reschedulingId, setReschedulingId] = useState(null);
-  const [newDate, setNewDate] = useState("");
-  const [newTime, setNewTime] = useState("Morning (10 AM - 12 PM)");
 
   if (!currentUser || currentUser.role !== "owner") {
     return (
@@ -60,13 +63,29 @@ export default function OwnerDashboard() {
 
   const safeProperties = Array.isArray(properties) ? properties : [];
   const safeNotifications = Array.isArray(notifications) ? notifications : [];
+  const currentOwnerName = (currentUser.name || "").trim().toLowerCase();
 
-  const myProperties = safeProperties.filter((p) => p.ownerId === currentUser.id);
-  const myNotifications = safeNotifications.filter((n) => n.ownerId === currentUser.id);
+  const myProperties = safeProperties.filter((p) => {
+    if (String(p.id || "").startsWith("sample-")) return false;
+    if (p.ownerId && currentUser.id && p.ownerId === currentUser.id) return true;
+    const propOwner = (p.ownerName || "").trim().toLowerCase();
+    return Boolean(currentOwnerName && propOwner && propOwner === currentOwnerName);
+  });
 
+<<<<<<< HEAD
   // FIXED: Show all scheduled visits directly so ID mismatches never hide them
   const safeVisits = Array.isArray(siteVisits) ? siteVisits : [];
   const myVisits = safeVisits;
+=======
+  const myPropertyIds = new Set(myProperties.map((p) => String(p.id)));
+
+  const myNotifications = safeNotifications.filter((n) => {
+    if (n.ownerId && currentUser.id && n.ownerId === currentUser.id) return true;
+    const notifOwner = (n.ownerName || "").trim().toLowerCase();
+    if (currentOwnerName && notifOwner && notifOwner === currentOwnerName) return true;
+    return myPropertyIds.has(String(n.propertyId));
+  });
+>>>>>>> main
 
   const isVerifiedStatus = (status) =>
     status === "VERIFIED" || status === "approved";
@@ -75,8 +94,8 @@ export default function OwnerDashboard() {
 
   return (
     <div className="min-h-screen w-full bg-[#f4f1ea] text-[#191815] pb-16">
-      {/* Top Stone Editorial Banner */}
-      <section className="w-full bg-[#8c8478] text-[#f5f2eb] px-6 md:px-12 pt-24 pb-10 rounded-b-[40px] md:rounded-b-[56px]">
+      {/* Top Stone Banner */}
+      <section className="w-full bg-[#8c8478] text-[#f5f2eb] px-6 md:px-12 pt-24 pb-10 rounded-b-[36px] md:rounded-b-[48px]">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] font-medium text-[#f5f2eb]/80">
@@ -85,16 +104,15 @@ export default function OwnerDashboard() {
             <h1 className="text-2xl sm:text-3xl font-bold text-[#191815] mt-1">
               Owner Dashboard ({currentUser.name})
             </h1>
-            <p className="text-xs text-[#f5f2eb]/90 mt-1">
-              Track verification status, read Admin rejection notices, and re-upload updated
-              documents.
+            <p className="text-xs sm:text-sm text-[#f5f2eb]/90 mt-1">
+              See how Admin reviews properties, track approval/rejection status, and re-upload if needed.
             </p>
           </div>
 
           {isUploadEnabled ? (
             <Link
               to="/owner/post-property"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-semibold shadow-sm transition"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#191815] hover:bg-black text-[#f5f2eb] text-xs font-semibold shadow-sm transition"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Upload New Property</span>
@@ -109,6 +127,53 @@ export default function OwnerDashboard() {
       </section>
 
       <div className="max-w-7xl mx-auto px-6 md:px-12 pt-8 space-y-8">
+        {/* How Admin Approval & Rejection Works */}
+        <section className="rounded-3xl bg-white border border-[#191815]/10 p-6 shadow-xs space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-[#191815]">
+              How Admin Approval &amp; Rejection Works
+            </h2>
+            <p className="text-xs text-[#524e46] mt-0.5">
+              Once you upload a property with Patta or registration proof, Admin reviews your submission:
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-4 space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                <Clock className="w-4 h-4 text-amber-700" />
+                <span>1. Pending Admin Review</span>
+              </div>
+              <p className="text-xs text-[#4a4740] leading-relaxed">
+                Your newly uploaded property starts as <strong>Pending</strong> while Admin checks
+                your property details and uploaded document.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-4 space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <span>2. When Admin Approves</span>
+              </div>
+              <p className="text-xs text-[#4a4740] leading-relaxed">
+                Status becomes <strong>Verified</strong> with a green badge and your stay goes live
+                for customers to view and save.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-rose-50/70 border border-rose-200/80 p-4 space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-900">
+                <XCircle className="w-4 h-4 text-rose-700" />
+                <span>3. When Admin Rejects</span>
+              </div>
+              <p className="text-xs text-[#4a4740] leading-relaxed">
+                Admin sends a rejection notice with the reason. Open{" "}
+                <strong>Recheck &amp; Re-Upload</strong> to fix details/proof and resubmit.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Admin Rejection Notifications */}
         {myNotifications.length > 0 && (
           <div className="bg-rose-50 border border-rose-200 rounded-3xl p-5 space-y-3">
@@ -153,6 +218,7 @@ export default function OwnerDashboard() {
           </div>
         )}
 
+<<<<<<< HEAD
         {/* Visit Requests from Customers - ALWAYS VISIBLE */}
         <div className="rounded-3xl bg-white border border-[#191815]/10 p-5 sm:p-6 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
@@ -344,6 +410,8 @@ export default function OwnerDashboard() {
           )}
         </div>
 
+=======
+>>>>>>> main
         {/* Owner's Uploaded Properties */}
         {myProperties.length === 0 ? (
           <div className="rounded-3xl bg-white border border-[#191815]/10 p-10 text-center space-y-3">
